@@ -120,7 +120,7 @@
 
 .my-account .account-hero-meta {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 10px;
   margin: 0 0 24px;
 }
@@ -424,7 +424,7 @@
 
 .my-account .account-item {
   display: grid;
-  grid-template-columns: 64px 1fr auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
 }
@@ -637,7 +637,7 @@
 
 @media (width >= 900px) {
   .my-account .account-hero {
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 300px minmax(0, 1fr);
     gap: 40px;
     padding: 40px 48px;
   }
@@ -659,7 +659,7 @@
   }
 
   .my-account .account-grid {
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: start;
   }
 }

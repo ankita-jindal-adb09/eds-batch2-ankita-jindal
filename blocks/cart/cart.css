@@ -6,6 +6,7 @@
 
 .cart .cart-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
@@ -45,7 +46,7 @@
 
 .cart .cart-item {
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px 16px;
   align-items: center;
   margin: 0;
@@ -284,7 +285,7 @@
 
 @media (width >= 600px) {
   .cart .cart-item {
-    grid-template-columns: 96px 1fr auto auto;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
   }
 
   .cart .cart-item-total {
@@ -300,6 +301,6 @@
 
   .cart .cart-summary {
     position: sticky;
-    top: 24px;
+    top: calc(var(--nav-height) + var(--nav-announce-height) + 24px);
   }
 }

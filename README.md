@@ -27,6 +27,22 @@ npm run lint
 
 ## Local development
 
+The shared footer loads authored content from `/capstone/footer` by default.
+A page's `footer` metadata can override this path. Author the footer page as
+ordinary content (or layout blocks), not a `Footer` block: that block is the
+site's fragment loader and would load itself recursively. Preview the footer
+page in DA.live for local development and publish it for the live site.
+The footer groups plain authored paragraphs into brand, `Contact Us`, and
+`Copyright` sections without adding content or inventing links. Keep these
+section labels to use the two-column layout; optional paragraphs can be omitted.
+The legal row and footer columns stack on phones. Empty authored main sections
+are hidden, and the last content section has no bottom margin before the footer.
+
+Storefront layouts use mobile styles below 600px, tablet styles from 600px,
+and desktop styles from 900px, with fluid grids between breakpoints. Small-screen
+headings and gutters are reduced, cards can shrink to the available width, and
+sticky cart/checkout summaries stay below the fixed navigation.
+
 Product images and card content link to
 `/capstone/product-details?id=Chanel%20No.%205`. The catalog currently has no ID
 column, so the `id` parameter uses the product's exact `Name`, matching the cart's

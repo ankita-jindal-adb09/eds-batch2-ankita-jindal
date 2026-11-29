@@ -1,20 +1,114 @@
-footer {
-  background-color: var(--light-color);
-  font-size: var(--body-font-size-xs);
+.footer {
+  border-top: 3px solid #c9a227;
+  background:
+    radial-gradient(ellipse at top left, rgb(108 66 160 / 25%), transparent 60%),
+    linear-gradient(120deg, #2d1846, #21112f);
+  color: #e4d9ef;
+  font-size: 14px;
+  line-height: 1.8;
 }
 
-footer .footer > div {
+.footer .footer-content {
+  box-sizing: border-box;
   margin: auto;
-  max-width: 1200px;
+  max-width: 1264px;
   padding: 40px 24px 24px;
 }
 
-footer .footer p {
+.footer .footer-grid {
+  display: grid;
+  gap: 28px;
+}
+
+.footer .footer-grid > div {
+  min-width: 0;
+}
+
+.footer p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.footer p + p {
+  margin-top: 10px;
+}
+
+.footer h2,
+.footer h3 {
+  margin: 0 0 16px;
+  color: #f6d77a;
+  font-family: montserrat, var(--body-font-family);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.footer .footer-brand h2 {
+  font-family: 'Playfair Display', georgia, serif;
+  font-size: clamp(24px, 3vw, 30px);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.footer .footer-brand p {
+  max-width: 48ch;
+}
+
+.footer .footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  grid-column: 1 / -1;
+  padding-top: 24px;
+  border-top: 1px solid rgb(246 215 122 / 25%);
+  color: #cbbbd9;
+  font-size: 12px;
+}
+
+.footer .footer-legal p {
+  flex: 1 1 280px;
   margin: 0;
 }
 
+.footer a:any-link {
+  color: #f6d77a;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.footer a:hover {
+  color: #fff;
+}
+
+.footer a:focus-visible {
+  outline: 2px solid #f6d77a;
+  outline-offset: 4px;
+}
+
+.footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer li + li {
+  margin-top: 10px;
+}
+
+@media (width >= 600px) {
+  .footer .footer-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 32px 48px;
+  }
+}
+
 @media (width >= 900px) {
-  footer .footer > div {
-    padding: 40px 32px 24px;
+  .footer .footer-content {
+    padding: 56px 32px 28px;
+  }
+
+  .footer .footer-legal p:last-child:not(:first-child) {
+    text-align: right;
   }
 }
