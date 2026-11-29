@@ -30,6 +30,7 @@ const LOGO_MARK = `<svg class="nav-logo-mark" viewBox="0 0 48 48" aria-hidden="t
 </svg>`;
 
 const ACCOUNT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
 
 const LISTING_URL = '/capstone/product-listing';
 
@@ -84,6 +85,58 @@ function createAccountLink() {
   account.setAttribute('aria-label', 'My account');
   account.innerHTML = `${ACCOUNT_ICON}<span class="nav-account-label">Account</span>`;
   return account;
+}
+
+function createSearch() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'nav-search';
+  button.setAttribute('aria-label', 'Search perfumes');
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-controls', 'nav-search-dialog');
+  button.setAttribute('aria-expanded', 'false');
+  button.innerHTML = SEARCH_ICON;
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'nav-search-dialog';
+  dialog.className = 'nav-search-dialog';
+  dialog.setAttribute('aria-labelledby', 'nav-search-label');
+  dialog.innerHTML = `
+    <button type="button" class="nav-search-close" aria-label="Close search">&times;</button>
+    <form action="${LISTING_URL}" method="get" role="search">
+      <label id="nav-search-label" for="nav-search-input">Find your fragrance</label>
+      <p class="nav-search-description">Search by perfume name, brand or fragrance family.</p>
+      <div class="nav-search-fields">
+        <input id="nav-search-input" name="q" type="search" maxlength="120"
+          placeholder="Try Chanel, Dior or floral" required>
+        <button type="submit" class="nav-search-submit">Search</button>
+      </div>
+    </form>`;
+  const input = dialog.querySelector('input');
+  input.value = new URLSearchParams(window.location.search).get('q') || '';
+  button.addEventListener('click', () => {
+    dialog.showModal();
+    button.setAttribute('aria-expanded', 'true');
+    input.focus();
+  });
+  dialog.querySelector('.nav-search-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    button.setAttribute('aria-expanded', 'false');
+    button.focus({ preventScroll: true });
+  });
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') event.stopPropagation();
+  });
+  input.addEventListener('input', () => input.setCustomValidity(''));
+  dialog.querySelector('form').addEventListener('submit', (event) => {
+    input.value = input.value.trim().replace(/\s+/g, ' ');
+    if (!input.value) {
+      event.preventDefault();
+      input.setCustomValidity('Enter a perfume name, brand or fragrance family.');
+      input.reportValidity();
+    }
+  });
+  return { button, dialog };
 }
 
 function createAnnouncement() {
@@ -186,6 +239,7 @@ export default async function decorate(block) {
   const navPath = navMeta ? new URL(navMeta, window.location).pathname : NAV_PATH;
   const fragment = await loadFragment(navPath);
   if (!fragment) return;
+  const initialScrollY = window.scrollY;
 
   // decorate nav DOM
   block.textContent = '';
@@ -215,6 +269,7 @@ export default async function decorate(block) {
   });
 
   const navTools = nav.querySelector('.nav-tools');
+  const search = createSearch();
   if (navTools) {
     const cartLink = document.createElement('a');
     cartLink.className = 'nav-cart';
@@ -230,7 +285,7 @@ export default async function decorate(block) {
     window.addEventListener('storage', (e) => {
       if (e.key === CART_KEY) renderCartCount(getCartCount());
     });
-    navTools.append(createAccountLink(), cartLink);
+    navTools.append(search.button, createAccountLink(), cartLink);
   }
 
   decorateBrand(nav.querySelector('.nav-brand'));
@@ -276,10 +331,10 @@ export default async function decorate(block) {
 
   const navWrapper = document.createElement('div');
   navWrapper.className = 'nav-wrapper';
-  navWrapper.append(createAnnouncement(), nav);
+  navWrapper.append(createAnnouncement(), nav, search.dialog);
   block.append(navWrapper);
 
   const onScroll = () => navWrapper.classList.toggle('is-scrolled', window.scrollY > 8);
   window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  navWrapper.classList.toggle('is-scrolled', initialScrollY > 8);
 }

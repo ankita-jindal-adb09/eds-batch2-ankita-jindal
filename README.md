@@ -27,14 +27,51 @@ npm run lint
 
 ## Local development
 
-The shared footer loads authored content from `/capstone/footer` by default.
-A page's `footer` metadata can override this path. Author the footer page as
-ordinary content (or layout blocks), not a `Footer` block: that block is the
-site's fragment loader and would load itself recursively. Preview the footer
+### Performance auditing
+
+Use Lighthouse **Navigation** mode with the Performance category enabled.
+Snapshot mode reports audit counts, not a page-load performance score.
+For production-like local measurements, start a separate preview without the
+development-only live-reload script:
+
+```sh
+npx -y @adobe/aem-cli up --port=3001 --no-livereload --no-open --stop-other=false
+```
+
+Audit `http://localhost:3001/capstone/` with the default mobile settings and the
+desktop preset. This avoids stopping the usual development server on port 3000.
+Alternatively, stop that server yourself and restart it with `--no-livereload`
+to audit port 3000. Do not compare scores from different throttling settings.
+
+The active banner gets high fetch priority before eager loading;
+inactive banners use low priority. No image filename is hardcoded.
+These changes preserve the storefront design.
+Lighthouse scores can still vary with network latency and other local workloads.
+
+Carousel AEM media pictures use 480–1600px responsive candidates sized to the
+storefront gutters; external images and distinct art-directed sources are kept
+unchanged. Inactive image URLs are deferred before the first banner becomes
+eager, because native lazy loading can fetch horizontally adjacent slides.
+Activating a slide restores its image immediately and warms the next banner
+at low priority after the active image loads. Autoplay, swipe and arrow controls
+remain available, and slide positions use the current width after resizing.
+
+An authored `essence-footer` block on a page renders its own cells in the site's footer,
+preserving contact links and legal text without loading another footer fragment.
+It is moved out of the main content so the page has only one site footer.
+Without a page-authored block, the shared footer loads `/capstone/essence-footer` by default.
+Existing page-authored `Footer` blocks are normalized to `essence-footer` for compatibility.
+A page's `footer` metadata can override this path. Author the shared footer page as
+ordinary content (or a populated `essence-footer` block). Do not put an empty `essence-footer` block in that
+fragment: it would request the same fragment recursively. Preview the footer
 page in DA.live for local development and publish it for the live site.
 The footer groups plain authored paragraphs into brand, `Contact Us`, and
 `Copyright` sections without adding content or inventing links. Keep these
 section labels to use the two-column layout; optional paragraphs can be omitted.
+Contact details use a compact bordered panel with touch-friendly links; a contact-only
+footer centers that panel above the legal row. Styling adds no assets or animations.
+On wide screens the contact heading and details share a compact row; smaller
+screens retain the stacked layout and 44px contact-link tap targets.
 The legal row and footer columns stack on phones. Empty authored main sections
 are hidden, and the last content section has no bottom margin before the footer.
 
@@ -110,6 +147,16 @@ The listing shows all matching products and preserves the collection on refresh.
 Collection filter buttons are derived from the spreadsheet. Selecting a category,
 gender, Bestsellers, or All perfumes clears the collection selection; selecting
 a collection clears the category selection.
+
+The search button beside the cart opens a keyboard-accessible search dialog.
+Submit a perfume name, brand, or fragrance family to open
+`/capstone/product-listing?q=...`. Search matches all entered words, ignoring case
+and extra spaces, across `Name`, optional `Brand`, `Category`, `Gender`, and
+`Collection`. It uses the existing catalog request, without fetching catalog
+data from the header. Searches survive refresh and can be refined with the
+existing filters; All perfumes clears those filters but retains the search.
+Search results use the existing 12-card pagination, and unmatched searches
+display a no-results message. Escape or the close button dismisses the dialog.
 
 The details page displays `Size`, comma-separated `Product Highlights` as badges,
 and `Extended Description` (falling back to the older `Description` column).

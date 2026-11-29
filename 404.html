@@ -7,7 +7,7 @@
     content="script-src 'nonce-aem' 'strict-dynamic' 'unsafe-inline' http: https:; base-uri 'self'; object-src 'none';"
     move-to-http-header="true"
   >
-  <title>Page not found</title>
+  <title>Page not found | Essence Luxe</title>
   <script nonce="aem" type="text/javascript">
     window.isErrorPage = true;
     window.errorCode = '404';
@@ -38,17 +38,109 @@
   <link rel="stylesheet" href="/styles/styles.css">
   <style>
     main.error {
-      min-height: calc(100vh - var(--nav-height));
-      display: flex;
-      align-items: center;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      min-height: calc(100svh - var(--nav-height) - var(--nav-announce-height));
+      padding: clamp(32px, 6vw, 72px) 16px;
+      background:
+        radial-gradient(ellipse at 15% 20%, rgb(201 162 39 / 12%), transparent 50%),
+        radial-gradient(ellipse at 85% 80%, rgb(108 66 160 / 12%), transparent 50%),
+        #faf6ff;
+      color: #2d1846;
+      text-align: center;
+    }
+
+    main.error > .section {
+      width: 100%;
+      max-width: 720px;
+      margin: 0;
+    }
+
+    main.error .default-content-wrapper {
+      box-sizing: border-box;
+      padding: clamp(28px, 5vw, 56px) clamp(20px, 4vw, 48px);
+      border: 1px solid rgb(201 162 39 / 35%);
+      border-top: 3px solid #c9a227;
+      border-radius: 24px;
+      background: rgb(255 255 255 / 90%);
+      box-shadow: 0 16px 48px rgb(74 42 107 / 10%);
     }
 
     main.error .error-number {
-      width: 100%;
+      display: block;
+      width: min(100%, 300px);
+      height: auto;
+      margin: 0 auto 16px;
     }
 
     main.error .error-number text {
-      font-family: monospace;
+      fill: #4a2a6b;
+      font-family: georgia, serif;
+      font-weight: 700;
+    }
+
+    main.error .error-message {
+      margin: 0;
+      font-family: 'Playfair Display', georgia, serif;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.2;
+    }
+
+    main.error .error-description {
+      max-width: 42ch;
+      margin: 16px auto 28px;
+      color: #6b5a80;
+      font-size: 16px;
+    }
+
+    main.error .button-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin: 0;
+    }
+
+    main.error .button {
+      min-height: 44px;
+      padding: 12px 24px;
+      border: 1px solid #c9b6e4;
+      background-color: #fff;
+      color: #4a2a6b;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: normal;
+    }
+
+    main.error .error-button-home {
+      border-color: transparent;
+      background: linear-gradient(135deg, #6c42a0, #4a2a6b);
+      box-shadow: 0 4px 12px rgb(74 42 107 / 20%);
+      color: #fff;
+    }
+
+    main.error .button:hover {
+      border-color: #c9a227;
+      background: #f3ecfb;
+      color: #2d1846;
+      text-decoration: none;
+    }
+
+    main.error .error-button-home:hover {
+      background: #2d1846;
+      color: #fff;
+    }
+
+    main.error .button:focus-visible {
+      outline: 3px solid #c9a227;
+      outline-offset: 4px;
+    }
+
+    @media (width < 480px) {
+      main.error .button {
+        width: 100%;
+      }
     }
   </style>
   <link rel="stylesheet" href="/styles/lazy-styles.css">
@@ -58,10 +150,11 @@
   <header></header>
   <main class="error">
     <div class="section">
-      <svg viewBox="1 0 38 18" class="error-number">
-        <text x="0" y="17">404</text>
+      <svg viewBox="0 0 72 30" class="error-number" aria-hidden="true">
+        <text x="36" y="24" text-anchor="middle" font-size="30">404</text>
       </svg>
-      <h2 class="error-message">Page Not Found</h2>
+      <h1 class="error-message">Page Not Found</h1>
+      <p class="error-description">This page seems to have drifted away. Let us guide you back to your next signature fragrance.</p>
       <p class="button-container">
         <a href="/" class="button secondary error-button-home">Go home</a>
       </p>

@@ -1,6 +1,5 @@
 import {
   loadHeader,
-  loadFooter,
   decorateIcons,
   decorateSections,
   decorateBlocks,
@@ -10,7 +9,10 @@ import {
   loadSections,
   loadCSS,
   buildBlock,
+  decorateBlock,
+  loadBlock,
 } from './aem.js';
+import { prepareCarouselImages } from './carousel-images.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -163,6 +165,9 @@ function decorateButtons(main) {
  */
 // eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
+  main.querySelectorAll('.footer').forEach((block) => {
+    block.classList.replace('footer', 'essence-footer');
+  });
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
@@ -184,16 +189,26 @@ async function loadEager(doc) {
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
-    decorateMain(main);
-    document.body.classList.add('appear');
+    const authoredFooter = main.querySelector(':scope > div > .essence-footer, :scope > div > .footer');
+    const footer = doc.querySelector('body > footer');
+    if (authoredFooter && footer) {
+      const section = authoredFooter.parentElement;
+      authoredFooter.classList.replace('footer', 'essence-footer');
+      footer.append(authoredFooter);
+      if (!section.children.length && !section.textContent.trim()) section.remove();
+    }
+    prepareCarouselImages(main);
     const firstImage = main.querySelector('img');
     if (firstImage) {
-      firstImage.loading = 'eager';
       firstImage.fetchPriority = 'high';
       firstImage.decoding = 'async';
+      firstImage.loading = 'eager';
     }
+    decorateMain(main);
+    document.body.classList.add('appear');
     loadHeader(doc.querySelector('body > header'));
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    const firstSection = main.querySelector('.section');
+    if (firstSection) await loadSection(firstSection, waitForFirstImage);
   }
 
   try {
@@ -218,7 +233,13 @@ async function loadLazy(doc) {
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
   if (hash && element) element.scrollIntoView();
 
-  loadFooter(doc.querySelector('body > footer'));
+  const footer = doc.querySelector('body > footer');
+  const footerBlock = footer.querySelector(':scope > .essence-footer, :scope > .footer')
+    || buildBlock('essence-footer', '');
+  footerBlock.classList.replace('footer', 'essence-footer');
+  if (!footerBlock.parentElement) footer.append(footerBlock);
+  decorateBlock(footerBlock);
+  loadBlock(footerBlock);
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();

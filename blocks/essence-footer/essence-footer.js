@@ -38,11 +38,24 @@ function decorateFooterContent(fragment) {
  * @param {Element} block The footer block element
  */
 export default async function decorate(block) {
-  // load footer as fragment
-  const footerMeta = getMetadata('footer');
-  const footerPath = footerMeta ? new URL(footerMeta, window.location).pathname : '/capstone/footer';
-  const fragment = await loadFragment(footerPath);
-  if (!fragment) throw new Error(`Footer fragment could not be loaded: ${footerPath}`);
+  let fragment;
+  if (block.textContent.trim() || block.querySelector('img, picture, video')) {
+    fragment = document.createElement('div');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'default-content-wrapper';
+    block.querySelectorAll(':scope > div > div').forEach((cell) => {
+      wrapper.append(...cell.childNodes);
+    });
+    fragment.append(wrapper);
+  } else {
+    const footerMeta = getMetadata('footer');
+    const footerPath = footerMeta ? new URL(footerMeta, window.location).pathname : '/capstone/essence-footer';
+    fragment = await loadFragment(footerPath);
+    if (!fragment) throw new Error(`Footer fragment could not be loaded: ${footerPath}`);
+    fragment.querySelectorAll('.essence-footer > .footer-content').forEach((content) => {
+      content.parentElement.replaceWith(...content.childNodes);
+    });
+  }
   decorateFooterContent(fragment);
 
   // decorate footer DOM

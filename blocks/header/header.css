@@ -395,6 +395,125 @@ header nav .nav-cart-count:empty {
   display: none;
 }
 
+.header .nav-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 1px solid rgb(201 162 39 / 45%);
+  border-radius: 50%;
+  background-color: #fff;
+  color: var(--header-ink);
+  cursor: pointer;
+}
+
+.header .nav-search svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.header .nav-search:hover {
+  background-color: var(--header-soft);
+}
+
+.header .nav-search-dialog {
+  box-sizing: border-box;
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100dvh - var(--nav-height) - var(--nav-announce-height) - 32px);
+  margin: calc(var(--nav-height) + var(--nav-announce-height) + 16px) auto 0;
+  padding: 32px 24px;
+  overflow-y: auto;
+  border: 1px solid #c9a227;
+  border-radius: 20px;
+  background-color: #fdfbff;
+  box-shadow: 0 20px 60px rgb(45 24 70 / 25%);
+  color: var(--header-ink);
+}
+
+.header .nav-search-dialog::backdrop {
+  background-color: rgb(45 24 70 / 45%);
+}
+
+.header .nav-search-dialog label {
+  display: block;
+  padding-right: 40px;
+  font-family: var(--header-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.header .nav-search-description {
+  margin: 12px 0 20px;
+  font-size: 14px;
+}
+
+.header .nav-search-fields {
+  display: flex;
+  gap: 12px;
+}
+
+.header .nav-search-dialog input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid #c9b6e4;
+  border-radius: 12px;
+  background-color: #fff;
+  color: inherit;
+  font-size: 16px;
+}
+
+.header .nav-search-submit {
+  min-height: 44px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6c42a0, #4a2a6b);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.header .nav-search-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.header .nav-search:focus-visible,
+.header .nav-search-dialog input:focus-visible,
+.header .nav-search-close:focus-visible,
+.header .nav-search-submit:focus-visible {
+  outline: 3px solid #c9a227;
+  outline-offset: 3px;
+}
+
+@media (width < 480px) {
+  .header .nav-search-fields {
+    flex-direction: column;
+  }
+}
+
 @media (width < 480px) {
   header nav {
     gap: 0 10px;
@@ -731,7 +850,6 @@ header .nav-wrapper::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   header .nav-wrapper *,
   header .nav-wrapper {
     animation: none;

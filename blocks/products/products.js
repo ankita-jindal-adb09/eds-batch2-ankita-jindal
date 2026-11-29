@@ -139,6 +139,18 @@ export default async function decorate(block) {
   list.className = 'product-list';
 
   const isListing = /\/product-listing(?:\.html)?\/?$/.test(window.location.pathname);
+  const params = new URLSearchParams(window.location.search);
+  const searchQuery = isListing ? (params.get('q') || '').trim().replace(/\s+/g, ' ') : '';
+  const searchTerms = searchQuery.toLowerCase().split(' ').filter(Boolean);
+  const searchableProducts = searchTerms.length ? products.filter((product) => {
+    const text = [product.Name, product.Brand, product.Category, product.Gender, product.Collection]
+      .filter((value) => typeof value === 'string').join(' ').toLowerCase();
+    return searchTerms.every((term) => text.includes(term));
+  }) : products;
+  const emptyMessage = document.createElement('p');
+  emptyMessage.className = 'product-no-results';
+  emptyMessage.setAttribute('role', 'status');
+  emptyMessage.textContent = 'No perfumes found. Try another search or change the filters.';
   const viewAll = document.createElement('a');
   viewAll.className = 'product-view-all';
   viewAll.textContent = 'View all';
@@ -162,19 +174,23 @@ export default async function decorate(block) {
     loadObserver = null;
     loadMore.onclick = null;
     const collectionProducts = collection
-      ? products.filter((product) => getCollections(product).includes(collection))
-      : products;
+      ? searchableProducts.filter((product) => getCollections(product).includes(collection))
+      : searchableProducts;
     const items = category === BESTSELLERS
       ? getTopRated(collectionProducts)
       : collectionProducts.filter((product) => !category || [product.Category, product.Gender]
         .some((value) => typeof value === 'string' && value.trim() === category));
     const categoryLabel = category === BESTSELLERS ? BESTSELLERS_LABEL : category;
-    heading.textContent = [collection, categoryLabel].filter(Boolean).join(' - ') || 'All perfumes';
+    const filterLabel = [collection, categoryLabel].filter(Boolean).join(' - ');
+    heading.textContent = searchQuery
+      ? [`Search results for "${searchQuery}"`, filterLabel].filter(Boolean).join(' - ')
+      : filterLabel || 'All perfumes';
     if (breadcrumbCurrent) breadcrumbCurrent.textContent = heading.textContent;
     const isAllPerfumes = isListing && !category && !collection;
     let rendered = Math.min(items.length, isAllPerfumes ? LISTING_BATCH_SIZE : items.length);
     list.replaceChildren(...(isListing ? items.slice(0, rendered) : items.slice(0, PREVIEW_COUNT))
       .map(createProductCard));
+    emptyMessage.hidden = items.length > 0;
     pagination.hidden = !isAllPerfumes;
     if (isAllPerfumes) {
       const updateProgress = () => {
@@ -214,6 +230,8 @@ export default async function decorate(block) {
       else url.searchParams.delete('category');
       if (collection) url.searchParams.set('collection', collection);
       else url.searchParams.delete('collection');
+      if (searchQuery) url.searchParams.set('q', searchQuery);
+      else url.searchParams.delete('q');
       window.history.replaceState(null, '', url);
     }
     filters.querySelectorAll('button').forEach((button) => {
@@ -248,15 +266,16 @@ export default async function decorate(block) {
     ]);
     breadcrumbCurrent = breadcrumb.querySelector('.product-breadcrumb-current');
     const title = document.createElement('h1');
-    title.textContent = 'Shop all perfumes';
+    title.textContent = searchQuery ? 'Search perfumes' : 'Shop all perfumes';
     const tagline = document.createElement('p');
-    tagline.textContent = 'Discover iconic fragrances from the world\u2019s finest houses.';
+    tagline.textContent = searchQuery
+      ? 'Explore matching fragrances. Use the filters to refine your search.'
+      : 'Discover iconic fragrances from the world\u2019s finest houses.';
     hero.append(title, tagline);
     block.append(breadcrumb, hero);
   }
-  block.append(filters, heading, list, viewAll);
+  block.append(filters, heading, list, emptyMessage, viewAll);
   if (isListing) block.append(pagination);
-  const params = new URLSearchParams(window.location.search);
   showProducts(
     isListing ? params.get('category') || '' : BESTSELLERS,
     isListing ? params.get('collection') || '' : '',

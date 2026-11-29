@@ -1,20 +1,26 @@
+import { prepareCarouselImages, loadCarouselImage } from '../../scripts/carousel-images.js';
+
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
   const slideIndex = Number(slide.dataset.slideIndex);
 
   block.dataset.activeSlide = slideIndex;
 
-  const allSlides = block.querySelectorAll('.carousel-slide');
+  const {
+    slides: allSlides,
+    indicators,
+  } = block;
+
   const activeImage = slide.querySelector('img');
-  if (activeImage) activeImage.loading = 'eager';
-  const warmNextSlide = () => {
-    allSlides[(slideIndex + 1) % allSlides.length]?.querySelectorAll('img[loading="lazy"]').forEach((img) => {
-      img.loading = 'eager';
-    });
+  slide.querySelectorAll('img').forEach((image) => loadCarouselImage(image));
+  if (slide.getAttribute('aria-hidden') === 'false') return;
+  const warmNextImage = () => {
+    if (allSlides.length <= 1) return;
+    allSlides[(slideIndex + 1) % allSlides.length].querySelectorAll('img')
+      .forEach((image) => loadCarouselImage(image, 'low'));
   };
-  // Do not compete with the current banner while its image is downloading.
-  if (!activeImage || activeImage.complete) warmNextSlide();
-  else activeImage.addEventListener('load', warmNextSlide, { once: true });
+  if (activeImage?.complete && activeImage.naturalWidth) warmNextImage();
+  else activeImage?.addEventListener('load', warmNextImage, { once: true });
 
   allSlides.forEach((item, index) => {
     item.setAttribute('aria-hidden', index !== slideIndex);
@@ -28,19 +34,18 @@ function updateActiveSlide(slide) {
     });
   });
 
-  block.querySelectorAll('.carousel-slide-indicator button')
-    .forEach((button, index) => {
-      if (index === slideIndex) {
-        button.disabled = true;
-        button.setAttribute('aria-current', 'true');
-      } else {
-        button.disabled = false;
-        button.removeAttribute('aria-current');
-      }
-    });
+  indicators.forEach((button, index) => {
+    if (index === slideIndex) {
+      button.disabled = true;
+      button.setAttribute('aria-current', 'true');
+    } else {
+      button.disabled = false;
+      button.removeAttribute('aria-current');
+    }
+  });
 
-  // restart the autoplay progress line for the new slide
   const bar = block.querySelector('.carousel-progress span');
+
   bar?.getAnimations().forEach((animation) => {
     animation.currentTime = 0;
     animation.play();
@@ -48,9 +53,14 @@ function updateActiveSlide(slide) {
 }
 
 function showSlide(block, slideIndex = 0) {
-  const slides = [...block.querySelectorAll('.carousel-slide')];
+  const {
+    slides,
+    slidesWrapper,
+  } = block;
 
-  if (!slides.length) return;
+  if (!slides.length) {
+    return;
+  }
 
   let index = slideIndex;
 
@@ -63,46 +73,45 @@ function showSlide(block, slideIndex = 0) {
   }
 
   const activeSlide = slides[index];
+  const left = index * slidesWrapper.clientWidth;
 
   updateActiveSlide(activeSlide);
 
-  block.querySelector('.carousel-slides').scrollTo({
-    left: activeSlide.offsetLeft,
+  slidesWrapper.scrollTo({
+    left,
     behavior: 'smooth',
   });
 }
 
 function bindEvents(block) {
-  const indicators = block.querySelectorAll('.carousel-slide-indicator button');
+  const { indicators, slides } = block;
 
   indicators.forEach((button) => {
     button.addEventListener('click', (event) => {
-      const slide = Number(event.currentTarget.parentElement.dataset.targetSlide);
+      const slideIndex = Number(
+        event.currentTarget.parentElement.dataset.targetSlide,
+      );
 
-      showSlide(block, slide);
+      showSlide(block, slideIndex);
     });
   });
 
   const prev = block.querySelector('.slide-prev');
   const next = block.querySelector('.slide-next');
 
-  if (prev) {
-    prev.addEventListener('click', () => {
-      showSlide(
-        block,
-        Number(block.dataset.activeSlide) - 1,
-      );
-    });
-  }
+  prev?.addEventListener('click', () => {
+    showSlide(
+      block,
+      Number(block.dataset.activeSlide) - 1,
+    );
+  });
 
-  if (next) {
-    next.addEventListener('click', () => {
-      showSlide(
-        block,
-        Number(block.dataset.activeSlide) + 1,
-      );
-    });
-  }
+  next?.addEventListener('click', () => {
+    showSlide(
+      block,
+      Number(block.dataset.activeSlide) + 1,
+    );
+  });
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -117,7 +126,7 @@ function bindEvents(block) {
     },
   );
 
-  block.querySelectorAll('.carousel-slide').forEach((slide) => {
+  slides.forEach((slide) => {
     observer.observe(slide);
   });
 }
@@ -125,17 +134,32 @@ function bindEvents(block) {
 function createSlide(row, slideIndex, carouselId) {
   const slide = document.createElement('li');
 
+  row.querySelectorAll('img').forEach((image) => {
+    image.decoding = 'async';
+
+    if (slideIndex === 0) {
+      image.fetchPriority = 'high';
+      image.loading = 'eager';
+    } else {
+      image.fetchPriority = 'low';
+      image.loading = 'lazy';
+    }
+  });
+
   slide.classList.add('carousel-slide');
   slide.dataset.slideIndex = slideIndex;
-
   slide.id = `carousel-${carouselId}-slide-${slideIndex}`;
 
   row.querySelectorAll(':scope > div').forEach((column, index) => {
-    const isEmptyContent = index > 0
+    const isEmptyContent = (
+      index > 0
       && !column.textContent.trim()
-      && !column.querySelector('img, picture, video');
+      && !column.querySelector('img, picture, video')
+    );
 
-    if (isEmptyContent) return;
+    if (isEmptyContent) {
+      return;
+    }
 
     column.classList.add(
       `carousel-slide-${index === 0 ? 'image' : 'content'}`,
@@ -150,6 +174,7 @@ function createSlide(row, slideIndex, carouselId) {
 let carouselId = 0;
 
 export default function decorate(block) {
+  prepareCarouselImages(block.parentElement);
   carouselId += 1;
 
   block.id = `carousel-${carouselId}`;
@@ -159,11 +184,7 @@ export default function decorate(block) {
   const isSingleSlide = rows.length <= 1;
 
   block.setAttribute('role', 'region');
-
-  block.setAttribute(
-    'aria-roledescription',
-    'Carousel',
-  );
+  block.setAttribute('aria-roledescription', 'Carousel');
 
   const container = document.createElement('div');
   container.classList.add('carousel-slides-container');
@@ -193,6 +214,7 @@ export default function decorate(block) {
     );
 
     const indicators = document.createElement('ol');
+
     indicators.className = 'carousel-slide-indicators';
 
     rows.forEach((_, index) => {
@@ -215,6 +237,7 @@ export default function decorate(block) {
     block.append(indicatorsNav);
 
     const navigation = document.createElement('div');
+
     navigation.className = 'carousel-navigation-buttons';
 
     navigation.innerHTML = `
@@ -233,22 +256,40 @@ export default function decorate(block) {
 
     container.append(navigation);
 
-    // autoplay: advance when the progress line finishes (paused via CSS on hover/focus)
     const progress = document.createElement('div');
+
     progress.className = 'carousel-progress';
     progress.innerHTML = '<span></span>';
+
     progress.addEventListener('animationend', () => {
-      showSlide(block, Number(block.dataset.activeSlide) + 1);
+      showSlide(
+        block,
+        Number(block.dataset.activeSlide) + 1,
+      );
     });
 
     container.append(progress);
-
-    bindEvents(block);
   }
+
+  block.slidesWrapper = slidesWrapper;
+
+  block.slides = [
+    ...block.querySelectorAll('.carousel-slide'),
+  ];
+
+  block.indicators = [
+    ...block.querySelectorAll(
+      '.carousel-slide-indicator button',
+    ),
+  ];
 
   block.dataset.activeSlide = 0;
 
-  const firstSlide = block.querySelector('.carousel-slide');
+  if (!isSingleSlide) {
+    bindEvents(block);
+  }
+
+  const firstSlide = block.slides[0];
 
   if (firstSlide) {
     updateActiveSlide(firstSlide);
