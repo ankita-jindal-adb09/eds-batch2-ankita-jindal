@@ -46,6 +46,11 @@ to audit port 3000. Do not compare scores from different throttling settings.
 The active banner gets high fetch priority before eager loading;
 inactive banners use low priority. No image filename is hardcoded.
 These changes preserve the storefront design.
+Non-critical section loading is scheduled during browser idle time, and
+consent checks are deferred, to reduce main-thread blocking without
+changing storefront behavior.
+The base stylesheet is requested through a preload hint, and the likely
+hero LCP image is preloaded from authored markup before block decoration.
 Lighthouse scores can still vary with network latency and other local workloads.
 
 Carousel AEM media pictures use 480–1600px responsive candidates sized to the

@@ -72,7 +72,6 @@ function decorateBrand(navBrand) {
   const logo = document.createElement('a');
   logo.className = 'nav-logo';
   logo.href = HOME_URL;
-  logo.setAttribute('aria-label', `${name} home`);
   logo.innerHTML = `${LOGO_MARK}<span class="nav-logo-text"><span class="nav-logo-name"></span><span class="nav-logo-tagline">Parfums de Luxe</span></span>`;
   logo.querySelector('.nav-logo-name').textContent = name;
   navBrand.replaceChildren(logo);

@@ -45,10 +45,12 @@ function updateActiveSlide(slide) {
   });
 
   const bar = block.querySelector('.carousel-progress span');
+  const autoplayReady = block.dataset.autoplayReady === 'true';
 
   bar?.getAnimations().forEach((animation) => {
     animation.currentTime = 0;
-    animation.play();
+    if (autoplayReady) animation.play();
+    else animation.pause();
   });
 }
 
@@ -260,8 +262,10 @@ export default function decorate(block) {
 
     progress.className = 'carousel-progress';
     progress.innerHTML = '<span></span>';
+    block.dataset.autoplayReady = 'false';
 
     progress.addEventListener('animationend', () => {
+      if (block.dataset.autoplayReady !== 'true') return;
       showSlide(
         block,
         Number(block.dataset.activeSlide) + 1,
@@ -293,5 +297,16 @@ export default function decorate(block) {
 
   if (firstSlide) {
     updateActiveSlide(firstSlide);
+    if (!isSingleSlide) {
+      const firstImage = firstSlide.querySelector('img');
+      const startAutoplay = () => {
+        window.setTimeout(() => {
+          block.dataset.autoplayReady = 'true';
+          updateActiveSlide(block.slides[Number(block.dataset.activeSlide)] || firstSlide);
+        }, 2500);
+      };
+      if (firstImage?.complete && firstImage.naturalWidth) startAutoplay();
+      else firstImage?.addEventListener('load', startAutoplay, { once: true });
+    }
   }
 }

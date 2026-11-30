@@ -44,10 +44,7 @@ if (window.trustedTypes && window.trustedTypes.createPolicy) {
  */
 async function loadFonts() {
   try {
-    await Promise.all([
-      loadCSS(`${window.hlx.codeBasePath}/styles/fonts.css`),
-      loadCSS('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Playfair+Display:wght@600;700;800&display=swap'),
-    ]);
+    await loadCSS(`${window.hlx.codeBasePath}/styles/fonts.css`);
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Font stylesheet loading failed', error);
@@ -118,6 +115,31 @@ function buildAutoBlocks(main) {
     // eslint-disable-next-line no-console
     console.error('Auto Blocking failed', error);
   }
+}
+
+function preloadLikelyLcpImage(main) {
+  if (document.head.querySelector('link[data-lcp-preload="true"]')) return;
+  const image = main.querySelector('.carousel img, img');
+  if (!image) return;
+  const preload = document.createElement('link');
+  preload.rel = 'preload';
+  preload.as = 'image';
+  preload.dataset.lcpPreload = 'true';
+  preload.fetchPriority = 'high';
+
+  const source = image.closest('picture')?.querySelector('source[srcset]');
+  const srcSet = source?.getAttribute('srcset') || image.getAttribute('srcset');
+  const sizes = source?.getAttribute('sizes') || image.getAttribute('sizes');
+  if (srcSet) {
+    preload.setAttribute('imagesrcset', srcSet);
+    if (sizes) preload.setAttribute('imagesizes', sizes);
+  } else {
+    const src = image.currentSrc || image.src;
+    if (!src) return;
+    preload.href = src;
+  }
+
+  document.head.append(preload);
 }
 
 /**
@@ -198,6 +220,7 @@ async function loadEager(doc) {
       if (!section.children.length && !section.textContent.trim()) section.remove();
     }
     prepareCarouselImages(main);
+    preloadLikelyLcpImage(main);
     const firstImage = main.querySelector('img');
     if (firstImage) {
       firstImage.fetchPriority = 'high';
@@ -250,14 +273,30 @@ async function loadLazy(doc) {
  * without impacting the user experience.
  */
 function loadDelayed() {
-  import('./consent-check.js');
+  window.setTimeout(() => {
+    import('./consent-check.js');
+  }, 3000);
   // load anything that can be postponed to the latest here
+}
+
+function scheduleNonCriticalWork(callback) {
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(callback, { timeout: 1200 });
+    return;
+  }
+  window.setTimeout(callback, 1);
 }
 
 async function loadPage() {
   await loadEager(document);
-  await loadLazy(document);
-  loadDelayed();
+  scheduleNonCriticalWork(() => {
+    loadLazy(document)
+      .then(loadDelayed)
+      .catch((error) => {
+        // eslint-disable-next-line no-console
+        console.error('Lazy loading failed', error);
+      });
+  });
 }
 
 loadPage();
