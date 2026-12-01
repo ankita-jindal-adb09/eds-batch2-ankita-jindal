@@ -93,6 +93,11 @@ function buildAutoBlocks(main) {
       });
     }
 
+    // product pages render their own breadcrumb, so drop the authored one (it has no block code)
+    if (main === document.querySelector('body > main') && /^\/products\/[^/]+\/[^/]+\/?$/.test(window.location.pathname)) {
+      main.querySelectorAll('.breadcrumb').forEach((crumb) => crumb.remove());
+    }
+
     // /category/{men|women|unisex} pages are authored with a breadcrumb only; show their perfumes
     if (main === document.querySelector('body > main') && /^\/category\/(?:men|women|unisex)\/?$/i.test(window.location.pathname) && !main.querySelector('.products')) {
       main.querySelectorAll('.breadcrumb').forEach((crumb) => crumb.remove());
@@ -224,7 +229,7 @@ async function loadEager(doc) {
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   // /product-listing has no authored page: render the catalog on the 404 shell instead
-  if (main && window.isErrorPage && /\/(?:product-listing|category)(?:\.html)?\/?$/.test(window.location.pathname)) {
+  if (main && window.isErrorPage && /^\/(?:product-listing|category|products(?:\/(?:men|women|unisex))?)(?:\.html)?\/?$/i.test(window.location.pathname)) {
     const section = document.createElement('div');
     section.append(buildBlock('products', ''));
     main.className = '';

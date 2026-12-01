@@ -45,7 +45,7 @@ function createProductCard(product) {
 }
 
 const PREVIEW_COUNT = 4;
-const LISTING_BATCH_SIZE = 12;
+const LISTING_BATCH_SIZE = 24;
 const BESTSELLERS_COUNT = 8;
 const BESTSELLERS = '__bestsellers__';
 const BESTSELLERS_LABEL = 'Bestsellers';
@@ -120,10 +120,10 @@ export default async function decorate(block) {
   const list = document.createElement('ul');
   list.className = 'product-list';
 
-  const categoryPage = window.location.pathname.match(/\/category\/(men|women|unisex)(?:\.html)?\/?$/i);
+  const categoryPage = window.location.pathname.match(/^\/(?:category|products)\/(men|women|unisex)(?:\.html)?\/?$/i);
   const isCategoryPage = !!categoryPage;
   const isListing = isCategoryPage
-    || /\/(?:product-listing|category)(?:\.html)?\/?$/.test(window.location.pathname);
+    || /^\/(?:product-listing|category|products)(?:\.html)?\/?$/.test(window.location.pathname);
   const params = new URLSearchParams(window.location.search);
   const searchQuery = isListing ? (params.get('q') || '').trim().replace(/\s+/g, ' ') : '';
   const searchTerms = searchQuery.toLowerCase().split(' ').filter(Boolean);
