@@ -2,14 +2,15 @@ import { getMetadata } from '../../scripts/aem.js';
 import {
   CART_KEY, CART_UPDATED_EVENT, FREE_SHIPPING_THRESHOLD, getCartCount,
 } from '../../scripts/cart.js';
+import { sitePath } from '../../scripts/site-paths.js';
 import { loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
 const isDesktop = window.matchMedia('(min-width: 900px)');
 
-const NAV_PATH = '/capstone/nav';
-const HOME_URL = '/capstone/';
-const ACCOUNT_URL = '/capstone/my-account';
+const NAV_PATH = sitePath('/nav');
+const HOME_URL = sitePath('/');
+const ACCOUNT_URL = sitePath('/my-account');
 
 // Monogram: gold-capped perfume bottle inside a gold ring
 const LOGO_MARK = `<svg class="nav-logo-mark" viewBox="0 0 48 48" aria-hidden="true">
@@ -32,9 +33,9 @@ const LOGO_MARK = `<svg class="nav-logo-mark" viewBox="0 0 48 48" aria-hidden="t
 const ACCOUNT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
 
-const LISTING_URL = '/capstone/product-listing';
+const LISTING_URL = sitePath('/product-listing');
 
-// Nav labels map to spreadsheet filters; unmatched labels show all perfumes.
+// Nav labels map to product index filters; unmatched labels show all perfumes.
 const NAV_CATEGORIES = {
   women: 'Women',
   men: 'Men',
@@ -61,6 +62,10 @@ function linkNavToListing(navSections) {
       return;
     }
     const category = NAV_CATEGORIES[label];
+    if (['Women', 'Men', 'Unisex'].includes(category)) {
+      link.href = sitePath(`/category/${category.toLowerCase()}`);
+      return;
+    }
     link.href = category ? `${LISTING_URL}?category=${encodeURIComponent(category)}` : LISTING_URL;
   });
 }
@@ -272,7 +277,7 @@ export default async function decorate(block) {
   if (navTools) {
     const cartLink = document.createElement('a');
     cartLink.className = 'nav-cart';
-    cartLink.href = '/capstone/cart';
+    cartLink.href = sitePath('/cart');
     cartLink.innerHTML = '<img src="/icons/cart.svg" alt="" width="24" height="24"><span class="nav-cart-count"></span>';
     const badge = cartLink.querySelector('.nav-cart-count');
     const renderCartCount = (count) => {

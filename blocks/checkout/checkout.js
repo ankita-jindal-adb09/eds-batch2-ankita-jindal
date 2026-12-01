@@ -2,12 +2,13 @@ import {
   clearCart, formatMoney as money, getCart, getCartTotals, unitPrice,
 } from '../../scripts/cart.js';
 import { createProductPicture } from '../../scripts/products-data.js';
+import { sitePath } from '../../scripts/site-paths.js';
 
 const ORDERS_KEY = 'essence-orders';
 const PROFILE_KEY = 'essence-profile';
-const ACCOUNT_URL = '/capstone/my-account';
-const LISTING_URL = '/capstone/product-listing';
-const CART_URL = '/capstone/cart';
+const ACCOUNT_URL = sitePath('/my-account');
+const LISTING_URL = sitePath('/product-listing');
+const CART_URL = sitePath('/cart');
 
 const ICONS = {
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9h-2zm-8-2a3 3 0 0 1 6 0v2H9V7zm4 10.7V19h-2v-1.3a2 2 0 1 1 2 0z"/></svg>',

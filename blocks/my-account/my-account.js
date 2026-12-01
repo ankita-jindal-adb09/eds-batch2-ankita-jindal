@@ -1,10 +1,11 @@
 import { formatMoney as money, unitPrice } from '../../scripts/cart.js';
 import { createProductPicture } from '../../scripts/products-data.js';
+import { sitePath } from '../../scripts/site-paths.js';
 
 const ORDERS_KEY = 'essence-orders';
 const PROFILE_KEY = 'essence-profile';
-const HOME_URL = '/capstone/';
-const LISTING_URL = '/capstone/product-listing';
+const HOME_URL = sitePath('/');
+const LISTING_URL = sitePath('/product-listing');
 const DELIVERY_MIN_DAYS = 4;
 const DELIVERY_MAX_DAYS = 5;
 const CONFETTI_COLORS = ['#6c42a0', '#c9a227', '#e86a92', '#2bb673', '#9a6fd0', '#f2b84b'];

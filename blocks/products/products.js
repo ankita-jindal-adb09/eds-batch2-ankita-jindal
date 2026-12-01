@@ -1,6 +1,6 @@
-import {
-  getProducts, createProductBreadcrumbs, createProductPicture,
-} from '../../scripts/products-data.js';
+import { createProductBreadcrumbs, renderProductImage } from '../../scripts/products-data.js';
+import { getProducts } from '../../scripts/query.js';
+import { sitePath } from '../../scripts/site-paths.js';
 
 function createProductCard(product) {
   const item = document.createElement('li');
@@ -8,42 +8,31 @@ function createProductCard(product) {
 
   const link = document.createElement('a');
   link.className = 'product-link';
-  link.href = `/capstone/product-details?id=${encodeURIComponent(product.Name)}`;
+  link.href = product.url;
 
   const figure = document.createElement('div');
   figure.className = 'product-image';
-
-  if (typeof product.Image === 'string' && product.Image.trim()) {
-    const picture = createProductPicture(product.Image, product.Name);
-    picture.querySelector('img').addEventListener('error', () => figure.classList.add('no-image'));
-    figure.append(picture);
-  } else {
-    figure.classList.add('no-image');
-  }
+  renderProductImage(figure, product);
 
   const body = document.createElement('div');
   body.className = 'product-body';
 
   const category = document.createElement('p');
   category.className = 'product-category';
-  category.textContent = product.Category;
+  category.textContent = product.category;
 
   const name = document.createElement('h3');
   name.className = 'product-name';
-  name.textContent = product.Name;
+  name.textContent = product.name;
 
   const meta = document.createElement('div');
   meta.className = 'product-meta';
 
-  const rating = document.createElement('span');
-  rating.className = 'product-rating';
-  rating.textContent = `★ ${product.Rating}`;
-
   const price = document.createElement('strong');
   price.className = 'product-price';
-  price.textContent = `$${product['Price ($)']}`;
+  price.textContent = product.priceLabel;
 
-  meta.append(rating, price);
+  meta.append(price);
   body.append(category, name, meta);
   link.append(figure, body);
   const shopNow = document.createElement('a');
@@ -61,17 +50,14 @@ const BESTSELLERS_COUNT = 8;
 const BESTSELLERS = '__bestsellers__';
 const BESTSELLERS_LABEL = 'Bestsellers';
 const GENDER_ORDER = ['Women', 'Men', 'Unisex'];
+const CATEGORY_TITLES = {
+  women: 'Women\u2019s Fragrances',
+  men: 'Men\u2019s Fragrances',
+  unisex: 'Unisex & Shared Scents',
+};
 
-function getCollections(product) {
-  return typeof product.Collection === 'string'
-    ? product.Collection.split(',').map((value) => value.trim()).filter(Boolean)
-    : [];
-}
-
-function getTopRated(products) {
-  return [...products]
-    .sort((a, b) => (parseFloat(b.Rating) || 0) - (parseFloat(a.Rating) || 0))
-    .slice(0, BESTSELLERS_COUNT);
+function getBestsellers(products) {
+  return products.filter((product) => product.bestSelling).slice(0, BESTSELLERS_COUNT);
 }
 
 const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
@@ -121,12 +107,8 @@ export default async function decorate(block) {
     block.replaceChildren(message);
     return;
   }
-  const categories = [...new Set(products.map((product) => product.Category)
-    .filter((category) => typeof category === 'string' && category.trim())
-    .map((category) => category.trim()))];
   const genders = GENDER_ORDER.filter((gender) => products
-    .some((product) => product.Gender?.trim() === gender));
-  const collections = [...new Set(products.flatMap(getCollections))];
+    .some((product) => product.gender === gender));
 
   const filters = document.createElement('div');
   filters.className = 'product-filters';
@@ -138,13 +120,16 @@ export default async function decorate(block) {
   const list = document.createElement('ul');
   list.className = 'product-list';
 
-  const isListing = /\/product-listing(?:\.html)?\/?$/.test(window.location.pathname);
+  const categoryPage = window.location.pathname.match(/\/category\/(men|women|unisex)(?:\.html)?\/?$/i);
+  const isCategoryPage = !!categoryPage;
+  const isListing = isCategoryPage
+    || /\/(?:product-listing|category)(?:\.html)?\/?$/.test(window.location.pathname);
   const params = new URLSearchParams(window.location.search);
   const searchQuery = isListing ? (params.get('q') || '').trim().replace(/\s+/g, ' ') : '';
   const searchTerms = searchQuery.toLowerCase().split(' ').filter(Boolean);
   const searchableProducts = searchTerms.length ? products.filter((product) => {
-    const text = [product.Name, product.Brand, product.Category, product.Gender, product.Collection]
-      .filter((value) => typeof value === 'string').join(' ').toLowerCase();
+    const text = [product.name, product.category, product.gender, ...product.keywords]
+      .join(' ').toLowerCase();
     return searchTerms.every((term) => text.includes(term));
   }) : products;
   const emptyMessage = document.createElement('p');
@@ -174,17 +159,18 @@ export default async function decorate(block) {
     loadObserver = null;
     loadMore.onclick = null;
     const collectionProducts = collection
-      ? searchableProducts.filter((product) => getCollections(product).includes(collection))
+      ? searchableProducts.filter((product) => product.collection === collection.toLowerCase())
       : searchableProducts;
     const items = category === BESTSELLERS
-      ? getTopRated(collectionProducts)
-      : collectionProducts.filter((product) => !category || [product.Category, product.Gender]
-        .some((value) => typeof value === 'string' && value.trim() === category));
+      ? getBestsellers(collectionProducts)
+      : collectionProducts.filter((product) => !category
+        || [product.category, product.gender].includes(category));
     const categoryLabel = category === BESTSELLERS ? BESTSELLERS_LABEL : category;
     const filterLabel = [collection, categoryLabel].filter(Boolean).join(' - ');
     heading.textContent = searchQuery
       ? [`Search results for "${searchQuery}"`, filterLabel].filter(Boolean).join(' - ')
       : filterLabel || 'All perfumes';
+    if (isCategoryPage) heading.textContent = CATEGORY_TITLES[collection.toLowerCase()];
     if (breadcrumbCurrent) breadcrumbCurrent.textContent = heading.textContent;
     const isAllPerfumes = isListing && !category && !collection;
     let rendered = Math.min(items.length, isAllPerfumes ? LISTING_BATCH_SIZE : items.length);
@@ -221,10 +207,12 @@ export default async function decorate(block) {
         loadObserver.observe(loadMore);
       }
     }
-    viewAll.href = `/capstone/product-listing?category=${encodeURIComponent(category)}`;
+    viewAll.href = GENDER_ORDER.includes(category) && !collection
+      ? sitePath(`/category/${category.toLowerCase()}`)
+      : `${sitePath('/product-listing')}?category=${encodeURIComponent(category)}`;
     if (collection) viewAll.href += `&collection=${encodeURIComponent(collection)}`;
     viewAll.hidden = isListing || items.length <= PREVIEW_COUNT;
-    if (isListing) {
+    if (isListing && !isCategoryPage) {
       const url = new URL(window.location.href);
       if (category) url.searchParams.set('category', category);
       else url.searchParams.delete('category');
@@ -242,18 +230,13 @@ export default async function decorate(block) {
     });
   };
 
-  filters.append(
-    ...(isListing ? [createFilterButton('All perfumes', '', showProducts)] : []),
-    createFilterButton(BESTSELLERS_LABEL, BESTSELLERS, showProducts),
-    ...categories.map((category) => createFilterButton(category, category, showProducts)),
-    ...genders.map((gender) => createFilterButton(gender, gender, showProducts)),
-    ...(isListing ? collections.map((collection) => createFilterButton(
-      collection,
-      collection,
-      (value) => showProducts('', value),
-      'collection',
-    )) : []),
-  );
+  if (!isCategoryPage) {
+    filters.append(
+      ...(isListing ? [createFilterButton('All perfumes', '', showProducts)] : []),
+      createFilterButton(BESTSELLERS_LABEL, BESTSELLERS, showProducts),
+      ...genders.map((gender) => createFilterButton(gender, gender, showProducts)),
+    );
+  }
 
   block.textContent = '';
   if (isListing) {
@@ -261,8 +244,9 @@ export default async function decorate(block) {
     const hero = document.createElement('div');
     hero.className = 'product-hero';
     const breadcrumb = createProductBreadcrumbs([
-      { label: 'Home', href: '/capstone/' },
-      { label: 'All perfumes' },
+      { label: 'Home', href: sitePath('/') },
+      ...(isCategoryPage ? [{ label: 'Perfumes', href: sitePath('/product-listing') }] : []),
+      { label: isCategoryPage ? CATEGORY_TITLES[categoryPage[1].toLowerCase()] : 'All perfumes' },
     ]);
     breadcrumbCurrent = breadcrumb.querySelector('.product-breadcrumb-current');
     const title = document.createElement('h1');
@@ -272,12 +256,17 @@ export default async function decorate(block) {
       ? 'Explore matching fragrances. Use the filters to refine your search.'
       : 'Discover iconic fragrances from the world\u2019s finest houses.';
     hero.append(title, tagline);
-    block.append(breadcrumb, hero);
+    block.append(breadcrumb);
+    if (!isCategoryPage) block.append(hero);
   }
   block.append(filters, heading, list, emptyMessage, viewAll);
   if (isListing) block.append(pagination);
-  showProducts(
-    isListing ? params.get('category') || '' : BESTSELLERS,
-    isListing ? params.get('collection') || '' : '',
-  );
+  if (isCategoryPage) {
+    showProducts('', categoryPage[1].toLowerCase());
+  } else {
+    showProducts(
+      isListing ? params.get('category') || '' : BESTSELLERS,
+      isListing ? params.get('collection') || '' : '',
+    );
+  }
 }

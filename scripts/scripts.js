@@ -93,6 +93,24 @@ function buildAutoBlocks(main) {
       });
     }
 
+    // /category/{men|women|unisex} pages are authored with a breadcrumb only; show their perfumes
+    if (main === document.querySelector('body > main') && /^\/category\/(?:men|women|unisex)\/?$/i.test(window.location.pathname) && !main.querySelector('.products')) {
+      main.querySelectorAll('.breadcrumb').forEach((crumb) => crumb.remove());
+      const section = document.createElement('div');
+      section.append(buildBlock('products', ''));
+      main.replaceChildren(section);
+    }
+
+    // the home page shows the catalog from the query index below the collection intro
+    if (main === document.querySelector('body > main') && window.location.pathname === '/' && !main.querySelector('.products')) {
+      const section = document.createElement('div');
+      section.append(buildBlock('products', ''));
+      const intro = [...main.children].find((child) => /our perfume collection/i
+        .test(child.querySelector('h1, h2')?.textContent || ''));
+      if (intro) intro.after(section);
+      else main.append(section);
+    }
+
     // auto load `*/fragments/*` references
     const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
     if (fragments.length > 0) {
@@ -187,8 +205,8 @@ function decorateButtons(main) {
  */
 // eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
-  main.querySelectorAll('.footer').forEach((block) => {
-    block.classList.replace('footer', 'essence-footer');
+  main.querySelectorAll('.essence-footer').forEach((block) => {
+    block.classList.replace('essence-footer', 'footer');
   });
   decorateIcons(main);
   buildAutoBlocks(main);
@@ -202,20 +220,24 @@ export function decorateMain(main) {
  * @param {Element} doc The container element
  */
 async function loadEager(doc) {
-  // the capstone storefront is the home page of the site
-  if (window.location.pathname === '/') {
-    window.location.replace(`/capstone/${window.location.search}${window.location.hash}`);
-    return;
-  }
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
+  // /product-listing has no authored page: render the catalog on the 404 shell instead
+  if (main && window.isErrorPage && /\/(?:product-listing|category)(?:\.html)?\/?$/.test(window.location.pathname)) {
+    const section = document.createElement('div');
+    section.append(buildBlock('products', ''));
+    main.className = '';
+    main.replaceChildren(section);
+    document.title = 'Shop all perfumes | Essence Luxe';
+    window.isErrorPage = false;
+  }
   if (main) {
     const authoredFooter = main.querySelector(':scope > div > .essence-footer, :scope > div > .footer');
     const footer = doc.querySelector('body > footer');
     if (authoredFooter && footer) {
       const section = authoredFooter.parentElement;
-      authoredFooter.classList.replace('footer', 'essence-footer');
+      authoredFooter.classList.replace('essence-footer', 'footer');
       footer.append(authoredFooter);
       if (!section.children.length && !section.textContent.trim()) section.remove();
     }
@@ -258,8 +280,8 @@ async function loadLazy(doc) {
 
   const footer = doc.querySelector('body > footer');
   const footerBlock = footer.querySelector(':scope > .essence-footer, :scope > .footer')
-    || buildBlock('essence-footer', '');
-  footerBlock.classList.replace('footer', 'essence-footer');
+    || buildBlock('footer', '');
+  footerBlock.classList.replace('essence-footer', 'footer');
   if (!footerBlock.parentElement) footer.append(footerBlock);
   decorateBlock(footerBlock);
   loadBlock(footerBlock);

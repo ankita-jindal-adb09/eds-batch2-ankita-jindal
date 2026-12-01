@@ -209,7 +209,7 @@
   line-height: 1.5;
 }
 
-.product-details .product-details-specifications > div {
+.product-details .product-details-specifications>div {
   display: grid;
   grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr);
   gap: 16px;
@@ -353,13 +353,14 @@
   color: #2d1846;
 }
 
-@media (width >= 900px) {
+@media (width >=900px) {
   .product-details .product-details-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 56px;
   }
 
   @media (prefers-reduced-motion: reduce) {
+
     .product-details .product-home,
     .product-details .product-breadcrumb-link,
     .product-details .product-details-back {

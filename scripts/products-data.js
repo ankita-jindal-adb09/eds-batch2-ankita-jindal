@@ -1,7 +1,6 @@
 import { addToCart } from './cart.js';
 import { createOptimizedPicture } from './aem.js';
-
-const PRODUCTS_PATH = '/capstone/products.json';
+import { fetchPageImage } from './query.js';
 
 export function createProductPicture(
   src,
@@ -28,6 +27,43 @@ export function createProductPicture(
   image.decoding = 'async';
   if (eager) image.fetchPriority = 'high';
   return picture;
+}
+
+/**
+ * Fills `figure` with the product image. The index image is tried first; if it fails to load
+ * (e.g. a private content.da.live URL) the first image of the product page itself is used.
+ */
+export function renderProductImage(figure, product, eager = false, breakpoints = undefined) {
+  figure.querySelector('picture')?.remove();
+  figure.classList.remove('no-image');
+  let fallbackTried = false;
+  const show = (src) => {
+    const picture = createProductPicture(src, product.name, eager, breakpoints);
+    picture.querySelector('img').addEventListener('error', async () => {
+      if (fallbackTried) {
+        figure.classList.add('no-image');
+        return;
+      }
+      fallbackTried = true;
+      const pageImage = await fetchPageImage(product);
+      if (pageImage && pageImage !== src) {
+        picture.remove();
+        show(pageImage);
+      } else {
+        figure.classList.add('no-image');
+      }
+    });
+    figure.append(picture);
+  };
+  if (product.image) {
+    show(product.image);
+  } else {
+    fallbackTried = true;
+    fetchPageImage(product).then((pageImage) => {
+      if (pageImage) show(pageImage);
+      else figure.classList.add('no-image');
+    });
+  }
 }
 
 const breadcrumbIcon = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
@@ -67,20 +103,13 @@ export function createProductBreadcrumbs(items) {
   return breadcrumb;
 }
 
-export async function getProducts() {
-  const response = await fetch(PRODUCTS_PATH);
-  if (!response.ok) throw new Error(`Product request failed for ${PRODUCTS_PATH}: ${response.status}`);
-  const json = await response.json();
-  if (!Array.isArray(json.data)) throw new Error(`Invalid product catalog response from ${PRODUCTS_PATH}`);
-  return json.data;
-}
-
 export function createCartItem(product) {
   return {
-    id: product.Name,
-    name: product.Name,
-    price: parseFloat(product['Price ($)']),
-    image: product.Image,
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    image: product.image,
+    url: product.url,
   };
 }
 

@@ -3,6 +3,7 @@ import {
   getCart, getCartTotals, setCartItemQuantity, unitPrice as linePrice,
 } from '../../scripts/cart.js';
 import { createProductPicture } from '../../scripts/products-data.js';
+import { sitePath } from '../../scripts/site-paths.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -34,7 +35,7 @@ function createStepper(item) {
 
 function createItem(item) {
   const row = el('li', 'cart-item');
-  const href = `/capstone/product-details?id=${encodeURIComponent(item.id)}`;
+  const href = item.url || sitePath('/product-listing');
 
   const media = el('a', 'cart-item-image');
   media.href = href;
@@ -92,9 +93,9 @@ function createSummary(cart) {
   ));
 
   const checkout = el('a', 'cart-checkout', 'Proceed to checkout');
-  checkout.href = '/capstone/checkout';
+  checkout.href = sitePath('/checkout');
   const continueLink = el('a', 'cart-continue', 'Continue shopping');
-  continueLink.href = '/capstone/product-listing';
+  continueLink.href = sitePath('/product-listing');
   summary.append(checkout, continueLink);
   return summary;
 }
@@ -103,7 +104,7 @@ function renderEmpty() {
   const empty = el('div', 'cart-empty');
   empty.append(el('h2', '', 'Your cart is empty'), el('p', '', 'Discover a fragrance you will love.'));
   const link = el('a', 'cart-continue-primary', 'Start shopping');
-  link.href = '/capstone/product-listing';
+  link.href = sitePath('/product-listing');
   empty.append(link);
   return empty;
 }

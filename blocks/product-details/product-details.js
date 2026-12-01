@@ -1,9 +1,11 @@
 import {
-  getProducts, createAddToCartButton, createProductBreadcrumbs, createProductPicture,
+  createAddToCartButton, createProductBreadcrumbs, renderProductImage,
 } from '../../scripts/products-data.js';
-import { FREE_SHIPPING_THRESHOLD } from '../../scripts/cart.js';
+import { findProductBySlug, getProductKeyFromUrl } from '../../scripts/query.js';
+import { sitePath } from '../../scripts/site-paths.js';
 
-const LISTING_URL = '/capstone/product-listing';
+const LISTING_URL = sitePath('/product-listing');
+const HOME_URL = sitePath('/');
 
 function createBackLink() {
   const link = document.createElement('a');
@@ -11,8 +13,9 @@ function createBackLink() {
   link.href = LISTING_URL;
   if (document.referrer) {
     const referrer = new URL(document.referrer);
+    const listingPath = new URL(LISTING_URL, window.location.origin).pathname;
     if (referrer.origin === window.location.origin
-      && /\/capstone\/product-listing(?:\.html)?\/?$/.test(referrer.pathname)) {
+      && [listingPath, `${listingPath}/`, `${listingPath}.html`].includes(referrer.pathname)) {
       link.href = `${referrer.pathname}${referrer.search}${referrer.hash}`;
     }
   }
@@ -38,16 +41,11 @@ function createTextSection(title, text) {
 
 function createSpecifications(product) {
   const fields = [
-    ['Brand', 'Brand'],
-    ['Gender', 'For'],
-    ['Category', 'Fragrance family'],
-    ['Size', 'Size'],
-    ['Collection', 'Collections'],
-    ['Concentration', 'Concentration'],
-    ['Top Notes', 'Top notes'],
-    ['Heart Notes', 'Heart notes'],
-    ['Base Notes', 'Base notes'],
-  ].filter(([field]) => typeof product[field] === 'string' && product[field].trim());
+    ['Product ID', product.id],
+    ['Category', product.category],
+    ['For', product.gender],
+    ['Size', product.sizes.join(', ')],
+  ].filter(([, value]) => value);
   if (!fields.length) return null;
   const section = document.createElement('section');
   section.className = 'product-details-section';
@@ -55,12 +53,12 @@ function createSpecifications(product) {
   heading.textContent = 'Product details';
   const list = document.createElement('dl');
   list.className = 'product-details-specifications';
-  fields.forEach(([field, label]) => {
+  fields.forEach(([label, content]) => {
     const row = document.createElement('div');
     const term = document.createElement('dt');
     term.textContent = label;
     const value = document.createElement('dd');
-    value.textContent = product[field].trim();
+    value.textContent = content;
     row.append(term, value);
     list.append(row);
   });
@@ -119,54 +117,35 @@ function renderProduct(product) {
   const figure = document.createElement('div');
   figure.className = 'product-details-image';
 
-  if (typeof product.Image === 'string' && product.Image.trim()) {
-    const picture = createProductPicture(product.Image, product.Name, true, [
-      { media: '(min-width: 900px)', width: '1200' }, { width: '750' },
-    ]);
-    picture.querySelector('img').addEventListener('error', () => figure.classList.add('no-image'));
-    figure.append(picture);
-  } else {
-    const placeholder = document.createElement('p');
-    placeholder.className = 'product-details-image-placeholder';
-    placeholder.textContent = 'Image unavailable';
-    figure.append(placeholder);
-  }
+  renderProductImage(figure, product, true, [
+    { media: '(min-width: 900px)', width: '1200' }, { width: '750' },
+  ]);
 
   const info = document.createElement('div');
   info.className = 'product-details-info';
 
   const category = document.createElement('p');
   category.className = 'product-category';
-  category.textContent = product.Category;
+  category.textContent = product.category;
 
   const name = document.createElement('h2');
   name.className = 'product-details-name';
-  name.textContent = product.Name;
+  name.textContent = product.name;
 
   const price = document.createElement('p');
   price.className = 'product-details-price';
-  price.textContent = `$${product['Price ($)']}`;
+  price.textContent = product.priceLabel;
 
   info.append(category, name);
-  const ratingValue = Number.parseFloat(product.Rating);
-  if (Number.isFinite(ratingValue) && ratingValue >= 0 && ratingValue <= 5) {
-    const rating = document.createElement('p');
-    rating.className = 'product-rating';
-    rating.textContent = `\u2605 ${ratingValue} / 5`;
-    rating.setAttribute('aria-label', `Rated ${ratingValue} out of 5`);
-    info.append(rating);
-  }
-  if (typeof product.Size === 'string' && product.Size.trim()) {
+  if (product.sizes.length) {
     const size = document.createElement('p');
     size.className = 'product-details-size';
-    size.textContent = `Size: ${product.Size.trim()}`;
+    size.textContent = `Size: ${product.sizes.join(', ')}`;
     info.append(size);
   }
   info.append(price);
 
-  const highlights = typeof product['Product Highlights'] === 'string'
-    ? product['Product Highlights'].split(',').map((value) => value.trim()).filter(Boolean)
-    : [];
+  const highlights = product.keywords;
   if (highlights.length) {
     const list = document.createElement('ul');
     list.className = 'product-details-highlights';
@@ -180,18 +159,11 @@ function renderProduct(product) {
   }
 
   info.append(createPurchaseControls(product));
-  const shipping = document.createElement('p');
-  shipping.className = 'product-details-shipping';
-  shipping.textContent = `Complimentary shipping on orders of $${FREE_SHIPPING_THRESHOLD} or more.`;
-  info.append(shipping);
-
-  const descriptionText = [product['Extended Description'], product.Description]
-    .find((value) => typeof value === 'string' && value.trim());
   [
-    createTextSection('About this fragrance', descriptionText),
+    createTextSection('About this fragrance', product.description),
     createSpecifications(product),
-    createTextSection('Ingredients', product.Ingredients),
-    createTextSection('How to use', product['How to Use']),
+    createTextSection('Care instructions', product.careInstructions),
+    createTextSection('Shipping & returns', product.shippingReturns),
   ].filter(Boolean).forEach((section) => info.append(section));
   info.append(createBackLink());
   layout.append(figure, info);
@@ -210,23 +182,22 @@ function renderNotFound() {
 }
 
 export default async function decorate(block) {
-  const id = new URLSearchParams(window.location.search).get('id');
+  const { collection, slug } = getProductKeyFromUrl();
   block.textContent = '';
   const breadcrumb = createProductBreadcrumbs([
-    { label: 'Home', href: '/capstone/' },
+    { label: 'Home', href: HOME_URL },
     { label: 'Perfumes', href: LISTING_URL },
     { label: 'Product details' },
   ]);
   block.append(breadcrumb);
-  if (!id) {
+  if (!slug) {
     block.append(renderNotFound());
     return;
   }
 
   try {
-    const products = await getProducts();
-    const product = products.find((item) => item.Name === id);
-    if (product) breadcrumb.querySelector('.product-breadcrumb-current').textContent = product.Name;
+    const product = await findProductBySlug(slug, collection);
+    if (product) breadcrumb.querySelector('.product-breadcrumb-current').textContent = product.name;
     block.append(product ? renderProduct(product) : renderNotFound());
   } catch (error) {
     // eslint-disable-next-line no-console

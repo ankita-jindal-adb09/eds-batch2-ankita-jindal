@@ -1,4 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
+import { sitePath } from '../../scripts/site-paths.js';
 import { loadFragment } from '../fragment/fragment.js';
 
 function decorateFooterContent(fragment) {
@@ -49,10 +50,10 @@ export default async function decorate(block) {
     fragment.append(wrapper);
   } else {
     const footerMeta = getMetadata('footer');
-    const footerPath = footerMeta ? new URL(footerMeta, window.location).pathname : '/capstone/essence-footer';
+    const footerPath = footerMeta ? new URL(footerMeta, window.location).pathname : sitePath('/footer');
     fragment = await loadFragment(footerPath);
     if (!fragment) throw new Error(`Footer fragment could not be loaded: ${footerPath}`);
-    fragment.querySelectorAll('.essence-footer > .footer-content').forEach((content) => {
+    fragment.querySelectorAll('.footer > .footer-content, .essence-footer > .footer-content').forEach((content) => {
       content.parentElement.replaceWith(...content.childNodes);
     });
   }
