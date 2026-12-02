@@ -1,11 +1,12 @@
 import { formatMoney as money, unitPrice } from '../../scripts/cart.js';
-import { createProductPicture } from '../../scripts/products-data.js';
+import { createProductPicture, renderProductImage } from '../../scripts/products-data.js';
 import { sitePath } from '../../scripts/site-paths.js';
+import { getWishlist, removeWishlistItem } from '../../scripts/wishlist.js';
 
 const ORDERS_KEY = 'essence-orders';
 const PROFILE_KEY = 'essence-profile';
 const HOME_URL = sitePath('/');
-const LISTING_URL = sitePath('/product-listing');
+const LISTING_URL = sitePath('/products');
 const DELIVERY_MIN_DAYS = 4;
 const DELIVERY_MAX_DAYS = 5;
 const CONFETTI_COLORS = ['#6c42a0', '#c9a227', '#e86a92', '#2bb673', '#9a6fd0', '#f2b84b'];
@@ -20,6 +21,7 @@ const ICONS = {
   calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2zm11 8H6v10h12V10zM8 12h3v3H8v-3z"/></svg>',
   user: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5z"/></svg>',
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.5.6 3.6a1 1 0 0 1-.3 1l-2.2 2.2z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.8 13.8a5.3 5.3 0 0 1 7.3-7.7L12 7l-.1-.9a5.3 5.3 0 0 1 7.3 7.7L12 20.3z"/></svg>',
 };
 
 // Celebration illustration: smiling shopping bag with hearts and sparkles
@@ -259,7 +261,43 @@ function createHistory(orders) {
   return section;
 }
 
-function renderEmpty(block, profile) {
+function createWishlist(wishlist) {
+  const section = el('section', 'account-card account-wishlist');
+  const heading = el('div', 'account-card-heading');
+  heading.append(icon('heart'), el('h2', '', 'Your wishlist'));
+  section.append(heading);
+  if (!wishlist.length) {
+    section.append(el('p', 'account-wishlist-empty', 'No wishlisted perfumes yet. Tap the heart icon to save your favorites.'));
+    return section;
+  }
+  const list = el('ul', 'account-wishlist-list');
+  wishlist.forEach((item) => {
+    const row = el('li', 'account-wishlist-item');
+    const media = el('div', 'account-item-image');
+    renderProductImage(media, item, false, [{ width: '200' }]);
+    const info = el('div', 'account-item-info');
+    info.append(
+      el('p', 'account-item-name', item.name || 'Product'),
+      el('p', 'account-item-unit', money(Number.isFinite(item.price) ? item.price : 0)),
+    );
+    const actions = el('div', 'account-wishlist-actions');
+    const view = el('a', 'account-btn account-btn-ghost account-wishlist-link', 'View product');
+    view.href = item.url || LISTING_URL;
+    const remove = el('button', 'account-wishlist-remove', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', () => {
+      removeWishlistItem(item.id);
+      section.replaceWith(createWishlist(getWishlist()));
+    });
+    actions.append(view, remove);
+    row.append(media, info, actions);
+    list.append(row);
+  });
+  section.append(list);
+  return section;
+}
+
+function renderEmpty(block, profile, wishlist) {
   const empty = el('section', 'account-empty');
   const art = el('div', 'account-hero-art');
   art.innerHTML = HAPPY_ART;
@@ -277,6 +315,7 @@ function renderEmpty(block, profile) {
     actions,
   );
   block.append(empty);
+  block.append(createWishlist(wishlist));
 }
 
 export default function decorate(block) {
@@ -287,9 +326,10 @@ export default function decorate(block) {
   const savedOrders = readJSON(ORDERS_KEY, []);
   const orders = Array.isArray(savedOrders) ? savedOrders.filter((o) => o && o.id) : [];
   const profile = readJSON(PROFILE_KEY, {}) || {};
+  const wishlist = getWishlist();
 
   if (!orders.length) {
-    renderEmpty(block, profile);
+    renderEmpty(block, profile, wishlist);
     return;
   }
 
@@ -300,5 +340,6 @@ export default function decorate(block) {
   const grid = el('div', 'account-grid');
   grid.append(createDelivery(latest), createItems(latest));
   block.append(grid);
+  block.append(createWishlist(wishlist));
   if (previous.length) block.append(createHistory(previous));
 }

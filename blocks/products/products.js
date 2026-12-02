@@ -1,5 +1,9 @@
-import { createProductBreadcrumbs, renderProductImage } from '../../scripts/products-data.js';
-import { getProducts } from '../../scripts/query.js';
+import {
+  createProductBreadcrumbs,
+  createWishlistButton,
+  renderProductImage,
+} from '../../scripts/products-data.js';
+import { getProducts, getProductsFromIndex } from '../../scripts/query.js';
 import { sitePath } from '../../scripts/site-paths.js';
 
 function createProductCard(product) {
@@ -39,7 +43,7 @@ function createProductCard(product) {
   shopNow.className = 'product-shop-now';
   shopNow.href = link.href;
   shopNow.textContent = 'Shop now';
-  item.append(link, shopNow);
+  item.append(link, createWishlistButton(product, { className: 'product-card-wishlist', iconOnly: true }), shopNow);
 
   return item;
 }
@@ -48,16 +52,55 @@ const PREVIEW_COUNT = 4;
 const LISTING_BATCH_SIZE = 24;
 const BESTSELLERS_COUNT = 8;
 const BESTSELLERS = '__bestsellers__';
+const BESTSELLERS_PARAM = 'bestsellers';
 const BESTSELLERS_LABEL = 'Bestsellers';
+const HOMEPAGE_DEFAULT_CATEGORY = 'Women';
 const GENDER_ORDER = ['Women', 'Men', 'Unisex'];
 const CATEGORY_TITLES = {
   women: 'Women\u2019s Fragrances',
   men: 'Men\u2019s Fragrances',
   unisex: 'Unisex & Shared Scents',
+  bestsellers: 'Bestsellers',
+};
+const CATEGORY_INDEX_PATHS = {
+  women: '/women-index.json',
+  men: '/men-index.json',
+  unisex: '/unisex-index.json',
+  bestsellers: '/bestsellers-index.json',
 };
 
 function getBestsellers(products) {
   return products.filter((product) => product.bestSelling).slice(0, BESTSELLERS_COUNT);
+}
+
+function parseCategoryParam(category) {
+  const value = typeof category === 'string' ? category.trim() : '';
+  return value.toLowerCase() === BESTSELLERS_PARAM ? BESTSELLERS : value;
+}
+
+function formatCategoryParam(category) {
+  return category === BESTSELLERS ? BESTSELLERS_PARAM : category;
+}
+
+function getGenderCategoryUrl(category) {
+  if (GENDER_ORDER.includes(category)) return sitePath(`/category/${category.toLowerCase()}`);
+  if (category === BESTSELLERS || String(category).toLowerCase() === BESTSELLERS_PARAM) {
+    return sitePath(`/category/${BESTSELLERS_PARAM}`);
+  }
+  return '';
+}
+
+function getCategoryKey(category) {
+  if (!category) return '';
+  if (category === BESTSELLERS) return BESTSELLERS;
+  return String(category).trim().toLowerCase();
+}
+
+function getMappedCategoryIndex(category) {
+  const key = getCategoryKey(category);
+  const index = CATEGORY_INDEX_PATHS[key];
+  if (!index) return '';
+  return /^https?:\/\//i.test(index) ? index : sitePath(index);
 }
 
 const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
@@ -95,12 +138,37 @@ function createFilterButton(label, value, onSelect, filterType = 'category') {
 }
 
 export default async function decorate(block) {
+  const categoryPage = window.location.pathname.match(/^\/(?:category|products)\/(men|women|unisex|bestsellers)(?:\.html)?\/?$/i);
+  const isCategoryPage = !!categoryPage;
+  const categoryPageKey = isCategoryPage ? categoryPage[1].toLowerCase() : '';
+  const isListing = isCategoryPage
+    || /^\/(?:product-listing|category|products)(?:\.html)?\/?$/.test(window.location.pathname);
+  const params = new URLSearchParams(window.location.search);
+  const initialCategory = parseCategoryParam(params.get('category') || '');
+  const initialCollection = params.get('collection') || '';
+  const searchQuery = isListing ? (params.get('q') || '').trim().replace(/\s+/g, ' ') : '';
+  const authoredIndexUrl = block.querySelector('a[href$=".json"]')?.href?.trim() || '';
+  const mappedCategory = isCategoryPage ? categoryPageKey : initialCategory;
+  const categoryIndexUrl = getMappedCategoryIndex(mappedCategory);
+  const indexUrl = categoryIndexUrl || authoredIndexUrl;
+
+  if (
+    isListing
+    && !isCategoryPage
+    && !searchQuery
+    && !initialCollection
+    && getGenderCategoryUrl(initialCategory)
+  ) {
+    window.location.replace(getGenderCategoryUrl(initialCategory));
+    return;
+  }
+
   let products;
   try {
-    products = await getProducts();
+    products = indexUrl ? await getProductsFromIndex(indexUrl) : await getProducts();
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error('Product catalog loading failed', error);
+    console.error('Product catalog loading failed', { indexUrl, error });
     const message = document.createElement('p');
     message.setAttribute('role', 'alert');
     message.textContent = 'We could not load the perfumes. Please refresh the page to try again.';
@@ -119,13 +187,6 @@ export default async function decorate(block) {
 
   const list = document.createElement('ul');
   list.className = 'product-list';
-
-  const categoryPage = window.location.pathname.match(/^\/(?:category|products)\/(men|women|unisex)(?:\.html)?\/?$/i);
-  const isCategoryPage = !!categoryPage;
-  const isListing = isCategoryPage
-    || /^\/(?:product-listing|category|products)(?:\.html)?\/?$/.test(window.location.pathname);
-  const params = new URLSearchParams(window.location.search);
-  const searchQuery = isListing ? (params.get('q') || '').trim().replace(/\s+/g, ' ') : '';
   const searchTerms = searchQuery.toLowerCase().split(' ').filter(Boolean);
   const searchableProducts = searchTerms.length ? products.filter((product) => {
     const text = [product.name, product.category, product.gender, ...product.keywords]
@@ -138,7 +199,7 @@ export default async function decorate(block) {
   emptyMessage.textContent = 'No perfumes found. Try another search or change the filters.';
   const viewAll = document.createElement('a');
   viewAll.className = 'product-view-all';
-  viewAll.textContent = 'View all';
+  viewAll.textContent = 'View all products';
   let loadObserver;
   let breadcrumbCurrent;
 
@@ -155,22 +216,30 @@ export default async function decorate(block) {
   pagination.append(loadMore, progress);
 
   const showProducts = (category, collection = '') => {
+    const categoryRoute = getGenderCategoryUrl(category);
+    if (isListing && !isCategoryPage && !collection && !searchQuery && categoryRoute) {
+      window.location.href = categoryRoute;
+      return;
+    }
     loadObserver?.disconnect();
     loadObserver = null;
     loadMore.onclick = null;
     const collectionProducts = collection
       ? searchableProducts.filter((product) => product.collection === collection.toLowerCase())
       : searchableProducts;
-    const items = category === BESTSELLERS
-      ? getBestsellers(collectionProducts)
-      : collectionProducts.filter((product) => !category
+    let items;
+    if (category === BESTSELLERS) {
+      items = categoryIndexUrl ? collectionProducts : getBestsellers(collectionProducts);
+    } else {
+      items = collectionProducts.filter((product) => !category
         || [product.category, product.gender].includes(category));
+    }
     const categoryLabel = category === BESTSELLERS ? BESTSELLERS_LABEL : category;
     const filterLabel = [collection, categoryLabel].filter(Boolean).join(' - ');
     heading.textContent = searchQuery
       ? [`Search results for "${searchQuery}"`, filterLabel].filter(Boolean).join(' - ')
       : filterLabel || 'All perfumes';
-    if (isCategoryPage) heading.textContent = CATEGORY_TITLES[collection.toLowerCase()];
+    if (isCategoryPage) heading.textContent = CATEGORY_TITLES[categoryPageKey];
     if (breadcrumbCurrent) breadcrumbCurrent.textContent = heading.textContent;
     const isAllPerfumes = isListing && !category && !collection;
     let rendered = Math.min(items.length, isAllPerfumes ? LISTING_BATCH_SIZE : items.length);
@@ -207,14 +276,14 @@ export default async function decorate(block) {
         loadObserver.observe(loadMore);
       }
     }
-    viewAll.href = GENDER_ORDER.includes(category) && !collection
-      ? sitePath(`/category/${category.toLowerCase()}`)
-      : `${sitePath('/product-listing')}?category=${encodeURIComponent(category)}`;
+    viewAll.href = (getGenderCategoryUrl(category) && !collection)
+      ? getGenderCategoryUrl(category)
+      : `${sitePath('/products')}?category=${encodeURIComponent(formatCategoryParam(category))}`;
     if (collection) viewAll.href += `&collection=${encodeURIComponent(collection)}`;
     viewAll.hidden = isListing || items.length <= PREVIEW_COUNT;
     if (isListing && !isCategoryPage) {
       const url = new URL(window.location.href);
-      if (category) url.searchParams.set('category', category);
+      if (category) url.searchParams.set('category', formatCategoryParam(category));
       else url.searchParams.delete('category');
       if (collection) url.searchParams.set('collection', collection);
       else url.searchParams.delete('collection');
@@ -233,8 +302,8 @@ export default async function decorate(block) {
   if (!isCategoryPage) {
     filters.append(
       ...(isListing ? [createFilterButton('All perfumes', '', showProducts)] : []),
-      createFilterButton(BESTSELLERS_LABEL, BESTSELLERS, showProducts),
       ...genders.map((gender) => createFilterButton(gender, gender, showProducts)),
+      createFilterButton(BESTSELLERS_LABEL, BESTSELLERS, showProducts),
     );
   }
 
@@ -245,8 +314,8 @@ export default async function decorate(block) {
     hero.className = 'product-hero';
     const breadcrumb = createProductBreadcrumbs([
       { label: 'Home', href: sitePath('/') },
-      ...(isCategoryPage ? [{ label: 'Perfumes', href: sitePath('/product-listing') }] : []),
-      { label: isCategoryPage ? CATEGORY_TITLES[categoryPage[1].toLowerCase()] : 'All perfumes' },
+      ...(isCategoryPage ? [{ label: 'Perfumes', href: sitePath('/products') }] : []),
+      { label: isCategoryPage ? CATEGORY_TITLES[categoryPageKey] : 'All perfumes' },
     ]);
     breadcrumbCurrent = breadcrumb.querySelector('.product-breadcrumb-current');
     const title = document.createElement('h1');
@@ -262,11 +331,12 @@ export default async function decorate(block) {
   block.append(filters, heading, list, emptyMessage, viewAll);
   if (isListing) block.append(pagination);
   if (isCategoryPage) {
-    showProducts('', categoryPage[1].toLowerCase());
+    if (categoryPageKey === BESTSELLERS_PARAM) showProducts(BESTSELLERS, '');
+    else showProducts('', categoryPageKey);
   } else {
     showProducts(
-      isListing ? params.get('category') || '' : BESTSELLERS,
-      isListing ? params.get('collection') || '' : '',
+      isListing ? initialCategory : HOMEPAGE_DEFAULT_CATEGORY,
+      isListing ? initialCollection : '',
     );
   }
 }

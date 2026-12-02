@@ -1,6 +1,11 @@
 import { addToCart } from './cart.js';
 import { createOptimizedPicture } from './aem.js';
 import { fetchPageImage } from './query.js';
+import {
+  isWishlisted,
+  toggleWishlistItem,
+  WISHLIST_UPDATED_EVENT,
+} from './wishlist.js';
 
 export function createProductPicture(
   src,
@@ -123,5 +128,50 @@ export function createAddToCartButton(product, getQuantity = () => 1) {
     button.textContent = 'Added \u2713';
     setTimeout(() => { button.textContent = 'Add to cart'; }, 1500);
   });
+  return button;
+}
+
+const WISHLIST_HEART_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.3 4.8 13.8a5.3 5.3 0 0 1 7.3-7.7L12 7l-.1-.9a5.3 5.3 0 0 1 7.3 7.7L12 20.3z"/></svg>';
+
+function updateWishlistButton(button, wishlisted, iconOnly) {
+  button.classList.toggle('is-wishlisted', wishlisted);
+  button.setAttribute('aria-pressed', String(wishlisted));
+  const action = wishlisted ? 'Remove from wishlist' : 'Add to wishlist';
+  button.setAttribute('aria-label', iconOnly ? action : `${action}: ${button.dataset.productName}`);
+  button.title = action;
+  const label = button.querySelector('.product-wishlist-label');
+  if (label) label.textContent = wishlisted ? 'Wishlisted' : 'Wishlist';
+}
+
+export function createWishlistButton(
+  product,
+  { className = 'product-wishlist', iconOnly = false } = {},
+) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.dataset.productId = product.id;
+  button.dataset.productName = product.name || 'Product';
+
+  const icon = document.createElement('span');
+  icon.className = 'product-wishlist-icon';
+  icon.innerHTML = WISHLIST_HEART_ICON;
+  button.append(icon);
+  if (!iconOnly) {
+    const text = document.createElement('span');
+    text.className = 'product-wishlist-label';
+    button.append(text);
+  }
+  updateWishlistButton(button, isWishlisted(product.id), iconOnly);
+
+  button.addEventListener('click', () => {
+    const { wishlisted } = toggleWishlistItem(product);
+    updateWishlistButton(button, wishlisted, iconOnly);
+  });
+
+  window.addEventListener(WISHLIST_UPDATED_EVENT, () => {
+    updateWishlistButton(button, isWishlisted(product.id), iconOnly);
+  });
+
   return button;
 }

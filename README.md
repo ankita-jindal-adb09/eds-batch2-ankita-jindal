@@ -28,7 +28,7 @@ npm run lint
 ## Local development
 
 Internal storefront links and data endpoints resolve dynamically for both
-repository-root pages (for example `/product-listing`) and legacy `//*`
+repository-root pages (for example `/products`) and legacy `//*`
 paths, so the same scripts work in DA.live root and older local routes.
 
 ### Performance auditing
@@ -103,7 +103,7 @@ The details page uses `Home icon > Perfumes > Product name` breadcrumbs above
 the product layout. Home opens `//` and Perfumes opens the listing.
 The styled `Back to products` link returns to the referring listing, preserving
 its filters, when the referrer is a same-origin listing URL. Direct visits and
-visits from other pages return to `//product-listing`, rather than leaving
+visits from other pages return to `//products`, rather than leaving
 the site via browser history. Navigation remains available for missing products
 and catalog errors.
 
@@ -112,6 +112,10 @@ Changing it does not modify the cart until `Add to cart` is clicked. Adding
 uses the selected quantity (then resets it to one), combines units for an
 existing product, and updates the header badge to the total units across all
 cart products. The cart persists in local storage.
+The product cards and product details page include a wishlist heart action.
+Wishlist data persists in local storage per user profile (falling back to a
+guest wishlist before checkout) and appears in My Account under `Your wishlist`.
+Completing checkout moves any guest wishlist items to the saved user profile.
 
 Author the DA.live page at `//product-details` with a `Product Details`
 block. For existing pages authored with a `Products` block, auto-blocking converts
@@ -128,11 +132,13 @@ maps each `/products/{collection}/{slug}` row to a product. Add or change fields
 in Index Admin, then re-publish the product pages to reindex them.
 
 Category filters contain only unique, nonblank `category` values from the index.
-The first filter, "Bestsellers", is selected by default and shows up to eight
-products whose `best-selling` metadata is `Yes`; it is not a `category` value.
+On the home page, `Women` is selected by default. The home page shows only four
+cards for the selected filter, and `View all products` links to the full listing.
+`Bestsellers` still shows products whose `best-selling` metadata is `Yes`; it is
+not a `category` value.
 
 Each category initially shows at most four cards. When more are available,
-`View all` links to `//product-listing?category=...`, which uses the same
+`View all` links to `//products?category=...`, which uses the same
 `Products` block to display all matching cards without a preview limit.
 The selected category survives refresh. Visiting the listing without a category
 shows all perfumes. Bestsellers retains its eight top-rated products.
@@ -150,9 +156,9 @@ borderless style with a 44px hit target. The banner contains only the title and
 tagline, without a count badge.
 
 The Collections navigation maps `New Arrivals` to
-`//product-listing?collection=New%20Arrival` and `Seasonal Edition`
+`//products?collection=New%20Arrival` and `Seasonal Edition`
 (or `Seasonal Edits`) to
-`//product-listing?collection=Seasonal%20Edition`.
+`//products?collection=Seasonal%20Edition`.
 The index has no `Collection` field, so `collection` now matches the product's
 path folder (`women`, `men` or `unisex`, case-insensitive) and other values show
 no products. The listing preserves the collection on refresh. Selecting a
@@ -160,7 +166,7 @@ category, gender, Bestsellers, or All perfumes clears the collection selection.
 
 The search button beside the cart opens a keyboard-accessible search dialog.
 Submit a perfume name or fragrance family to open
-`//product-listing?q=...`. Search matches all entered words, ignoring case
+`//products?q=...`. Search matches all entered words, ignoring case
 and extra spaces, across name, category, gender and keywords. It uses the existing catalog request, without fetching catalog
 data from the header. Searches survive refresh and can be refined with the
 existing filters; All perfumes clears those filters but retains the search.

@@ -1,10 +1,10 @@
 import {
-  createAddToCartButton, createProductBreadcrumbs, renderProductImage,
+  createAddToCartButton, createProductBreadcrumbs, createWishlistButton, renderProductImage,
 } from '../../scripts/products-data.js';
 import { findProductBySlug, getProductKeyFromUrl } from '../../scripts/query.js';
 import { sitePath } from '../../scripts/site-paths.js';
 
-const LISTING_URL = sitePath('/product-listing');
+const LISTING_URL = sitePath('/products');
 const HOME_URL = sitePath('/');
 
 function createBackLink() {
@@ -105,8 +105,10 @@ function createPurchaseControls(product) {
     updateQuantity(0);
   });
 
+  const wishlistButton = createWishlistButton(product);
+
   selector.append(decrease, value, increase);
-  controls.append(selector, addButton);
+  controls.append(selector, addButton, wishlistButton);
   return controls;
 }
 

@@ -6,6 +6,7 @@ const GENDERS = { women: 'Women', men: 'Men', unisex: 'Unisex' };
 
 let productIndexRequest;
 let productsRequest;
+const customIndexRequests = new Map();
 
 function normalizeKey(key) {
   return key.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
@@ -69,7 +70,6 @@ export function readIndexedProduct(row) {
   const productId = read(row, 'product-id', 'id');
   const priceLabel = read(row, 'product-price', 'price');
   const price = Number.parseFloat(priceLabel.replace(/[^\d.-]/g, ''));
-  if (!productId && !priceLabel) return null;
 
   const images = Object.entries(row)
     .filter(([key]) => /^(?:images?|gallery|image(?:\s+(?:url|variation|variant))?(?:\s+\d+)?)$/.test(normalizeKey(key)))
@@ -96,7 +96,7 @@ export function readIndexedProduct(row) {
     url: sitePath(path),
     name: title.split('|')[0].trim() || slug,
     title,
-    category: read(row, 'category'),
+    category: read(row, 'category') || `${GENDERS[collection] || ''}${GENDERS[collection] ? ' Fragrances' : ''}`.trim(),
     description: read(row, 'description'),
     price: Number.isFinite(price) ? price : 0,
     priceLabel,
@@ -127,6 +127,32 @@ export function getProducts() {
     });
   }
   return productsRequest;
+}
+
+export function getProductsFromIndex(indexUrl) {
+  if (!indexUrl) return getProducts();
+  const resolved = new URL(indexUrl, window.location.origin).href;
+  if (!customIndexRequests.has(resolved)) {
+    const request = fetch(resolved)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Index request failed with status ${response.status}`);
+        return response.json();
+      })
+      .then((payload) => {
+        if (!payload || !Array.isArray(payload.data)) {
+          throw new Error('The custom index must contain a data array.');
+        }
+        return readIndexedProducts(payload.data);
+      })
+      .catch((error) => {
+        // eslint-disable-next-line no-console
+        console.error('Category index request failed', { indexUrl: resolved, error });
+        customIndexRequests.delete(resolved);
+        throw error;
+      });
+    customIndexRequests.set(resolved, request);
+  }
+  return customIndexRequests.get(resolved);
 }
 
 const pageImageRequests = new Map();

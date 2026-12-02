@@ -33,17 +33,19 @@ const LOGO_MARK = `<svg class="nav-logo-mark" viewBox="0 0 48 48" aria-hidden="t
 const ACCOUNT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
 
-const LISTING_URL = sitePath('/product-listing');
+const LISTING_URL = sitePath('/products');
 
 // Nav labels map to product index filters; unmatched labels show all perfumes.
 const NAV_CATEGORIES = {
   women: 'Women',
   men: 'Men',
+  unisex: 'Unisex',
   'unisex & shared scents': 'Unisex',
   floral: 'Floral',
   'oud & oriental': 'Oud & Oriental',
   'fresh & citrus': 'Fresh & Citrus',
-  'best sellers': '__bestsellers__',
+  'best sellers': 'bestsellers',
+  bestsellers: 'bestsellers',
 };
 
 const NAV_COLLECTIONS = {
@@ -62,7 +64,7 @@ function linkNavToListing(navSections) {
       return;
     }
     const category = NAV_CATEGORIES[label];
-    if (['Women', 'Men', 'Unisex'].includes(category)) {
+    if (['Women', 'Men', 'Unisex', 'bestsellers'].includes(category)) {
       link.href = sitePath(`/category/${category.toLowerCase()}`);
       return;
     }

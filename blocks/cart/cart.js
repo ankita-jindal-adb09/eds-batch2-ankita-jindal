@@ -35,7 +35,7 @@ function createStepper(item) {
 
 function createItem(item) {
   const row = el('li', 'cart-item');
-  const href = item.url || sitePath('/product-listing');
+  const href = item.url || sitePath('/products');
 
   const media = el('a', 'cart-item-image');
   media.href = href;
@@ -95,7 +95,7 @@ function createSummary(cart) {
   const checkout = el('a', 'cart-checkout', 'Proceed to checkout');
   checkout.href = sitePath('/checkout');
   const continueLink = el('a', 'cart-continue', 'Continue shopping');
-  continueLink.href = sitePath('/product-listing');
+  continueLink.href = sitePath('/products');
   summary.append(checkout, continueLink);
   return summary;
 }
@@ -104,7 +104,7 @@ function renderEmpty() {
   const empty = el('div', 'cart-empty');
   empty.append(el('h2', '', 'Your cart is empty'), el('p', '', 'Discover a fragrance you will love.'));
   const link = el('a', 'cart-continue-primary', 'Start shopping');
-  link.href = sitePath('/product-listing');
+  link.href = sitePath('/products');
   empty.append(link);
   return empty;
 }

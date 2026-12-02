@@ -13,6 +13,7 @@ import {
   loadBlock,
 } from './aem.js';
 import { prepareCarouselImages } from './carousel-images.js';
+import { sitePath } from './site-paths.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -98,8 +99,12 @@ function buildAutoBlocks(main) {
       main.querySelectorAll('.breadcrumb').forEach((crumb) => crumb.remove());
     }
 
-    // /category/{men|women|unisex} pages are authored with a breadcrumb only; show their perfumes
-    if (main === document.querySelector('body > main') && /^\/category\/(?:men|women|unisex)\/?$/i.test(window.location.pathname) && !main.querySelector('.products')) {
+    // /category/{men|women|unisex|bestsellers} pages are authored with a breadcrumb only; show their perfumes
+    if (
+      main === document.querySelector('body > main')
+      && /^\/category\/(?:men|women|unisex|bestsellers)\/?$/i.test(window.location.pathname)
+      && !main.querySelector('.products')
+    ) {
       main.querySelectorAll('.breadcrumb').forEach((crumb) => crumb.remove());
       const section = document.createElement('div');
       section.append(buildBlock('products', ''));
@@ -228,8 +233,16 @@ async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
-  // /product-listing has no authored page: render the catalog on the 404 shell instead
-  if (main && window.isErrorPage && /^\/(?:product-listing|category|products(?:\/(?:men|women|unisex))?)(?:\.html)?\/?$/i.test(window.location.pathname)) {
+  const listingAlias = /^\/product-listing(?:\.html)?\/?$/i.test(window.location.pathname);
+  if (listingAlias) {
+    const target = new URL(sitePath('/products'), window.location.origin);
+    target.search = window.location.search;
+    target.hash = window.location.hash;
+    window.location.replace(`${target.pathname}${target.search}${target.hash}`);
+    return;
+  }
+  // /products has no authored page: render the catalog on the 404 shell instead
+  if (main && window.isErrorPage && /^\/(?:product-listing|category(?:\/(?:men|women|unisex|bestsellers))?|products(?:\/(?:men|women|unisex|bestsellers))?)(?:\.html)?\/?$/i.test(window.location.pathname)) {
     const section = document.createElement('div');
     section.append(buildBlock('products', ''));
     main.className = '';

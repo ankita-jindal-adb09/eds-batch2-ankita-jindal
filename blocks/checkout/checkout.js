@@ -3,11 +3,12 @@ import {
 } from '../../scripts/cart.js';
 import { createProductPicture } from '../../scripts/products-data.js';
 import { sitePath } from '../../scripts/site-paths.js';
+import { syncWishlistOwner } from '../../scripts/wishlist.js';
 
 const ORDERS_KEY = 'essence-orders';
 const PROFILE_KEY = 'essence-profile';
 const ACCOUNT_URL = sitePath('/my-account');
-const LISTING_URL = sitePath('/product-listing');
+const LISTING_URL = sitePath('/products');
 const CART_URL = sitePath('/cart');
 
 const ICONS = {
@@ -383,6 +384,7 @@ function placeOrder(form, cart, totals) {
   const orders = [order, ...(Array.isArray(saved) ? saved : [])];
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+  syncWishlistOwner(profile);
   clearCart();
   return order;
 }
