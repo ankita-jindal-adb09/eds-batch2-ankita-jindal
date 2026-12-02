@@ -1,5 +1,6 @@
 import { formatMoney as money, unitPrice } from '../../scripts/cart.js';
-import { createProductPicture, renderProductImage } from '../../scripts/products-data.js';
+import { renderProductImage } from '../../scripts/products-data.js';
+import { getProducts } from '../../scripts/query.js';
 import { sitePath } from '../../scripts/site-paths.js';
 import { getWishlist, removeWishlistItem } from '../../scripts/wishlist.js';
 
@@ -193,7 +194,7 @@ function createDelivery(order) {
   return card;
 }
 
-function createItems(order) {
+function createItems(order, productById) {
   const card = el('section', 'account-card account-items-card');
   const heading = el('div', 'account-card-heading');
   heading.append(icon('bag'), el('h2', '', 'Order summary'));
@@ -202,11 +203,21 @@ function createItems(order) {
   (order.items || []).forEach((item) => {
     const row = el('li', 'account-item');
     const media = el('div', 'account-item-image');
-    if (typeof item.image === 'string' && item.image.trim()) {
-      const picture = createProductPicture(item.image, item.name || '', false, [{ width: '200' }]);
-      picture.querySelector('img').addEventListener('error', () => picture.remove());
-      media.append(picture);
+    const indexed = productById.get(item.id) || {};
+    let itemPath = item.path || '';
+    if (!itemPath && item.url) {
+      try {
+        itemPath = new URL(item.url, window.location.origin).pathname.replace(/\.html$/, '');
+      } catch (e) {
+        itemPath = '';
+      }
     }
+    if (!itemPath && indexed.path) itemPath = indexed.path;
+    renderProductImage(media, {
+      name: item.name || 'Product',
+      image: item.image || indexed.image,
+      path: itemPath,
+    }, false, [{ width: '200' }]);
     const info = el('div', 'account-item-info');
     info.append(
       el('p', 'account-item-name', item.name || 'Product'),
@@ -318,7 +329,7 @@ function renderEmpty(block, profile, wishlist) {
   block.append(createWishlist(wishlist));
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
   // An optional authored picture replaces the default celebration illustration
   const picture = block.querySelector('picture');
   block.replaceChildren();
@@ -327,6 +338,13 @@ export default function decorate(block) {
   const orders = Array.isArray(savedOrders) ? savedOrders.filter((o) => o && o.id) : [];
   const profile = readJSON(PROFILE_KEY, {}) || {};
   const wishlist = getWishlist();
+  let productById = new Map();
+  try {
+    const products = await getProducts();
+    productById = new Map(products.map((product) => [product.id, product]));
+  } catch (e) {
+    productById = new Map();
+  }
 
   if (!orders.length) {
     renderEmpty(block, profile, wishlist);
@@ -338,7 +356,7 @@ export default function decorate(block) {
   block.append(createHero(latest, name, picture));
 
   const grid = el('div', 'account-grid');
-  grid.append(createDelivery(latest), createItems(latest));
+  grid.append(createDelivery(latest), createItems(latest, productById));
   block.append(grid);
   block.append(createWishlist(wishlist));
   if (previous.length) block.append(createHistory(previous));

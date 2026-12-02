@@ -114,6 +114,7 @@ export function createCartItem(product) {
     name: product.name,
     price: product.price,
     image: product.image,
+    path: product.path,
     url: product.url,
   };
 }

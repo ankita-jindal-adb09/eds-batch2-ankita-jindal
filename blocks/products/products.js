@@ -166,6 +166,16 @@ export default async function decorate(block) {
   let products;
   try {
     products = indexUrl ? await getProductsFromIndex(indexUrl) : await getProducts();
+    const bestsellersIndexIsLandingOnly = (
+      mappedCategory === BESTSELLERS_PARAM
+      && categoryIndexUrl
+      && products.length === 1
+      && products[0].collection === BESTSELLERS_PARAM
+    );
+    if (bestsellersIndexIsLandingOnly) {
+      const catalog = await getProducts();
+      products = getBestsellers(catalog);
+    }
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Product catalog loading failed', { indexUrl, error });

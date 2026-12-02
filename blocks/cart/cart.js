@@ -2,7 +2,7 @@ import {
   CART_KEY, CART_UPDATED_EVENT, FREE_SHIPPING_THRESHOLD, clearCart, formatMoney as money,
   getCart, getCartTotals, setCartItemQuantity, unitPrice as linePrice,
 } from '../../scripts/cart.js';
-import { createProductPicture } from '../../scripts/products-data.js';
+import { renderProductImage } from '../../scripts/products-data.js';
 import { sitePath } from '../../scripts/site-paths.js';
 
 function el(tag, className, text) {
@@ -36,14 +36,23 @@ function createStepper(item) {
 function createItem(item) {
   const row = el('li', 'cart-item');
   const href = item.url || sitePath('/products');
+  let itemPath = item.path || '';
+  if (!itemPath && item.url) {
+    try {
+      itemPath = new URL(item.url, window.location.origin).pathname.replace(/\.html$/, '');
+    } catch (e) {
+      itemPath = '';
+    }
+  }
 
   const media = el('a', 'cart-item-image');
   media.href = href;
-  if (typeof item.image === 'string' && item.image.trim()) {
-    const picture = createProductPicture(item.image, item.name, false, [{ width: '200' }]);
-    picture.querySelector('img').addEventListener('error', () => media.classList.add('no-image'));
-    media.append(picture);
-  }
+  const imageProduct = {
+    name: item.name || 'Product',
+    image: item.image,
+    path: itemPath,
+  };
+  renderProductImage(media, imageProduct, false, [{ width: '200' }]);
 
   const info = el('div', 'cart-item-info');
   const name = el('a', 'cart-item-name', item.name);

@@ -162,6 +162,7 @@ const pageImageRequests = new Map();
  * @returns {Promise<string>} absolute URL, or '' when the page has no published image
  */
 export function fetchPageImage(product) {
+  if (!product?.path || typeof product.path !== 'string') return Promise.resolve('');
   if (!pageImageRequests.has(product.path)) {
     const request = fetch(`${window.location.origin}${product.path}.plain.html`)
       .then((response) => (response.ok ? response.text() : ''))

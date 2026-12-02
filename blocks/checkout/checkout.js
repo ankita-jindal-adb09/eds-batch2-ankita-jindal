@@ -373,9 +373,9 @@ function placeOrder(form, cart, totals) {
     payment: method.label,
     customer: profile,
     items: cart.map(({
-      id, name, price, image, quantity,
+      id, name, price, image, quantity, path, url,
     }) => ({
-      id, name, price, image, quantity,
+      id, name, price, image, quantity, path, url,
     })),
     totals,
   };
